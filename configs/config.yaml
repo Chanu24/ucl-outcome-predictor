@@ -1,0 +1,56 @@
+# Project configuration for ucl-outcome-predictor
+project:
+  name: ucl-outcome-predictor
+  author: Chanujan Sharvananthan
+  target_seasons:
+    - "2011-12"
+    - "2025-26"   # plus completed matches of the in-progress season
+
+data:
+  # Primary source: openfootball/champions-league (CC0 1.0 public domain).
+  openfootball_repo: "openfootball/champions-league"
+  openfootball_branch: "master"
+  competition_file: "cl.txt"   # main UCL competition proper (excludes qualifiers)
+
+evaluation:
+  # Chronological split; adjust only when justified by verified coverage.
+  train_end_season: "2023-24"
+  val_season: "2024-25"
+  test_season: "2025-26"
+  random_seed: 42
+
+modeling:
+  random_seed: 42
+  # Betting-odds columns (if present) are benchmark-only and MUST NOT be used as features.
+  odds_benchmark_columns:
+    - B365H
+    - B365D
+    - B365A
+    - BWH
+    - BWD
+    - BWA
+    - IWH
+    - IWD
+    - IWA
+    - PSH
+    - PSD
+    - PSA
+    - WHH
+    - WHD
+    - WHA
+    - VCH
+    - VCD
+    - VCA
+    - MaxH
+    - MaxD
+    - MaxA
+    - AvgH
+    - AvgD
+    - AvgA
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  models_dir: "models"
+  figures_dir: "reports/figures"
+  metrics_dir: "reports/metrics"

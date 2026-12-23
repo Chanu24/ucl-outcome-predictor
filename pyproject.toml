@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ucl-outcome-predictor"
+version = "0.1.0"
+description = "Research-oriented ML system for predicting UEFA Champions League match outcomes"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Chanujan Sharvananthan" }]
+dependencies = [
+    "pandas",
+    "numpy",
+    "scikit-learn",
+    "scipy",
+    "requests",
+    "pyyaml",
+    "joblib",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "jupyter",
+    "matplotlib",
+    "seaborn",
+]
+modeling = [
+    "xgboost",
+]
+dashboard = [
+    "streamlit",
+    "plotly",
+]
+all = [
+    "ucl-outcome-predictor[dev,modeling,dashboard]",
+]
+
+[project.scripts]
+ucl-fetch = "ucl_predictor.data.fetch:main"
+ucl-process = "ucl_predictor.data.process:main"
+ucl-features = "ucl_predictor.features.build:main"
+ucl-train = "ucl_predictor.models.train:main"
+ucl-evaluate = "ucl_predictor.evaluation.report:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
