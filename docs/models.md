@@ -50,28 +50,84 @@ interpretable baseline.
 
 ## 4. Poisson goal model (with Dixon-Coles adjustment)
 
-Independent Poisson goals:
+### Independent Poisson goals
+
+The independent Poisson model assumes goals scored by home and away teams
+are independent Poisson random variables:
 
 ```
-P(X_h=i, X_a=j) = Pois(i; λ_h)·Pois(j; λ_a)
-log λ_h = β_h·x_h,   log λ_a = β_a·x_a     (Poisson GLMs, IRLS)
+P(X_h = i, X_a = j) = Pois(i; λ_h) · Pois(j; λ_a)
 ```
 
-Outcome probabilities sum the scoreline grid. The **Dixon-Coles (1997)**
-correction multiplies the four low-score cells by `τ`:
+where `λ_h` and `λ_a` are the expected goals for home and away teams,
+modelled as log-linear functions of features:
+
+```
+log λ_h = β_h · x_h,   log λ_a = β_a · x_a
+```
+
+These are fitted via two separate Poisson generalized linear models (GLMs)
+using iteratively reweighted least squares (IRLS) as implemented in
+`sklearn.linear_model.PoissonRegressor`.
+
+Outcome probabilities are obtained by summing over the scoreline grid (truncated
+at MAX_GOALS = 10, which captures >99.9% of probability mass):
+
+```
+P(home win)  = Σ_{i>j} P(i,j)
+P(draw)      = Σ_i P(i,i)
+P(away win)  = Σ_{i<j} P(i,j)
+```
+
+### Dixon-Coles (1997) low-score adjustment
+
+The independence assumption is empirically false: low-scoring draws (0-0, 1-1)
+occur more frequently than the product of independent Poisson probabilities would
+predict. Dixon and Coles (1997) introduced a correlation adjustment that
+multiplies the four low-score cells by a factor `τ`:
 
 ```
 τ(0,0) = 1 - λ_h λ_a ρ      τ(0,1) = 1 + λ_h ρ
 τ(1,0) = 1 + λ_a ρ          τ(1,1) = 1 - ρ
 ```
 
-with `ρ` estimated by 1-D maximum likelihood on the training fold
-(`scipy.optimize.minimize_scalar`, bounded [-0.5, 0.5]). This corrects the
-well-known under-prediction of low-scoring draws by the independent model.
+The correlation parameter `ρ` is estimated by 1-D maximum likelihood on the
+training fold:
 
-**Limitations:** goal independence ignores correlation (game state, red
-cards, score effects); λ is constant over the match; no Dixon-Coles-style
-time dependence.
+```
+L(ρ) = Σ_{(h,a) ∈ {0,0,0,1,1,0,1,1}} n_{h,a} · log[τ(h,a) · P_ind(h,a)]
+```
+
+where `P_ind(h,a)` is the independent Poisson probability and `n_{h,a}` is the
+count of matches with that scoreline. We maximize `L(ρ)` using
+`scipy.optimize.minimize_scalar` with bounds `[-0.5, 0.5]`.
+
+**Interpretation of ρ:**
+- `ρ > 0`: positive correlation (more low-scoring draws than independence predicts)
+- `ρ < 0`: negative correlation (fewer low-scoring draws)
+- `ρ ≈ 0`: independence approximately holds
+
+In our data, `ρ ≈ -0.05`, indicating weak negative correlation.
+
+### Full scoreline probability with Dixon-Coles
+
+The adjusted probability for any scoreline `(h,a)` is:
+
+```
+P_adj(h,a) = τ(h,a) · P_ind(h,a)  for (h,a) ∈ {(0,0), (0,1), (1,0), (1,1)}
+P_adj(h,a) = P_ind(h,a)           otherwise
+```
+
+The probabilities are then renormalized to sum to 1 before computing outcome
+probabilities.
+
+**Limitations:**
+- Goal independence ignores time-varying game-state effects (red cards,
+  tactical substitutions, score effects)
+- `λ` is constant over the match; no time decay as in the full Dixon-Coles model
+- Only corrects the four lowest scorelines; higher correlations are ignored
+- The adjustment is a multiplicative factor, not a full copula or correlated
+  Poisson model
 
 ## 5. Random forest / XGBoost
 
@@ -83,6 +139,76 @@ time dependence.
 
 Both are discriminative models; calibration is applied post-hoc if needed
 (isotonic/Platt on validation only).
+
+## 6. Statistical vs Machine Learning Approaches
+
+### Statistical models (Elo, Poisson, Logistic Regression)
+
+**Characteristics:**
+- **Interpretability**: Parameters have clear mathematical meaning (Elo ratings,
+  log-linear coefficients). Elo ratings map directly to win probabilities via
+  the logistic formula; Poisson λ parameters map to expected goals.
+- **Assumptions**: Explicit probabilistic assumptions (independence in Poisson,
+  log-odds linearity in logistic regression). Violations can be diagnosed and
+  documented.
+- **Data efficiency**: Often perform well with smaller datasets because they
+  encode strong domain priors (e.g., football scoring follows approximately
+  Poisson distributions).
+- **Calibration**: Tend to be better calibrated by construction because they
+  directly model probabilities rather than ranking scores.
+- **Explainability**: Feature importance derived from coefficient magnitudes
+  (logistic regression) or first principles (Elo ratings).
+
+**Limitations:**
+- May underfit if true relationships are highly nonlinear or involve complex
+  interactions.
+- Manual feature engineering required to capture interactions (e.g., Elo × form).
+- Limited expressiveness for capturing arbitrary patterns in the data.
+
+### Machine Learning models (Random Forest, XGBoost)
+
+**Characteristics:**
+- **Expressiveness**: Can capture arbitrary nonlinearities and interactions
+  automatically without manual feature engineering.
+- **Performance**: Often achieve better ranking accuracy on complex datasets
+  when sufficient data is available.
+- **Regularization**: Built-in mechanisms (tree depth, regularization parameters)
+  to prevent overfitting.
+- **Feature importance**: Built-in measures (Gini importance, SHAP values) for
+  understanding which features drive predictions.
+
+**Limitations:**
+- **Interpretability**: Decisions are distributed across hundreds of trees;
+  individual predictions are harder to explain than a single equation.
+- **Calibration**: Often poorly calibrated out-of-the-box; require post-hoc
+  calibration (isotonic regression, Platt scaling) which adds complexity.
+- **Data requirements**: May require more data to learn complex patterns reliably.
+- **Overfitting risk**: Can memorize noise in small datasets; careful tuning
+  and validation required.
+
+### Empirical comparison in this project
+
+On the UCL dataset (1,997 matches, 2011-2025):
+
+| Model | Type | Walk-forward log-loss | Test accuracy | Calibration (ECE) |
+|-------|------|----------------------|--------------|------------------|
+| Poisson + Dixon-Coles | Statistical | 0.944 | 0.582 | 0.036 |
+| Logistic Regression | Statistical | 0.992 | 0.557 | 0.081 |
+| Random Forest | ML | 0.963 | 0.550 | 0.286 (uncalibrated) |
+| XGBoost | ML | 1.140 | 0.520 | 0.112 (uncalibrated) |
+
+**Key observations:**
+1. The Poisson model (statistical) achieves the best log-loss, suggesting that
+   the goal-scoring process is well-captured by the Poisson assumption with the
+   Dixon-Coles correction.
+2. ML models do not substantially outperform statistical models on this dataset,
+   likely because the feature set (Elo, form) is already highly informative and
+   the dataset size is moderate.
+3. Calibration is a significant issue for tree-based models; ECE improves from
+   0.286 to 0.001 after isotonic calibration on validation data.
+4. All models struggle with draw prediction (draw recall ≈ 0), a known hardness
+   in football prediction due to the inherent stochasticity of low-scoring
+   matches.
 
 ## 6. Evaluation protocol
 

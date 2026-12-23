@@ -32,12 +32,21 @@ reports/metrics/*.csv
 # Jupyter
 .ipynb_checkpoints/
 *.ipynb_checkpoints
+notebooks/*_executed.ipynb
 
 # OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+# IDE / AI assistant settings
+.claude/
+.codex/
+.gitattributes
+AGENTS.md
+CLAUDE.md
+graphify-out/
 
 # Secrets
 .env

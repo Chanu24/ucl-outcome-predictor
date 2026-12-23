@@ -33,10 +33,29 @@ target distribution; they are documented here as a possible future extension.
 
 | Source | Status | Reason |
 |---|---|---|
-| football-data.co.uk (`mmz4281/{season}/UCL.csv`) | Unavailable | UCL CSV files return 404 as of Dec 2026; site now pushes a paid API for European data. Domestic league CSVs remain available and may be used later for domestic-form features. |
+| football-data.co.uk (`mmz4281/{season}/UCL.csv`) | Unavailable | UCL CSV files return 404 as of Dec 2026; site now pushes a paid API for European data. |
+| football-data.co.uk domestic leagues | Not suitable | Domestic CSVs exist but terms explicitly prohibit AI/automated use and commercial redistribution ("NOT intended for commercial or AI data training projects which may involve the use of automated bots/scrapers"). Unsuitable for a public GitHub repository. |
 | ClubElo (`api.clubelo.com`) | Deprecated | CSV API moved behind authentication (502 as of Sep 2026). Team ratings are therefore computed in-house (rolling Elo) rather than scraped. |
 | StatsBomb Open Data | Partial | Event-level data (shots, xG) exists for select competitions; UCL coverage to be verified in a later milestone. |
 | Kaggle / HF mirror datasets | Rejected | Derivative copies of openfootball; adds no new information and weaker provenance. |
+
+## Future extension: domestic league form
+
+OpenFootball provides CC0-licensed domestic league data for major European leagues:
+- England: Premier League, Championship, League One, League Two
+- Germany: Bundesliga, 2. Bundesliga, 3. Liga
+- Spain: La Liga, Segunda División
+- Italy: Serie A, Serie B
+- France: Ligue 1, Ligue 2
+- And others via `openfootball/england`, `openfootball/deutschland`, `openfootball/espana`, `openfootball/italy`, `openfootball/europe`
+
+This could be used to compute separate domestic-form metrics (domestic PPG, recent domestic results) to complement European form. Implementation would require:
+1. Fetching and parsing multiple league-season files
+2. Canonical team-name mapping across competitions (clubs appear in multiple datasets with variant spellings)
+3. Computing rolling domestic form in parallel with European form
+4. Ensuring temporal alignment (domestic matches often interleaved with UCL fixtures)
+
+This is deferred to a future milestone because the current feature set (Elo + all-form PPG/goals) already captures most of the signal, and the engineering effort is non-trivial.
 
 ## Consequences for the feature set
 

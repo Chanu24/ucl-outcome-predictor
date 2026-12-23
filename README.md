@@ -24,6 +24,16 @@ Walk-forward backtest (9 expanding folds, 2016-17 → 2024-25), mean log-loss:
 Held-out test on the untouched **2025-26 season** (Poisson + Dixon-Coles):
 accuracy **0.582**, log-loss **0.935**, Brier **0.551**, ECE **0.036**.
 
+Bootstrap 95% CI (block bootstrap, 500 samples):
+- Poisson log-loss: [0.876, 1.000]
+- Poisson accuracy: [0.524, 0.630]
+
+**Phase 2 findings:**
+- Permutation importance: `elo_diff` is the top feature for RF/XGBoost; form features dominate for logreg
+- Feature ablation: Removing Elo causes the largest performance drop (+0.039 log loss)
+- Calibration: Isotonic calibration improves ECE from 0.286 → 0.001 for Random Forest
+- Draw prediction: Never argmax (0%); draw prob mean 0.22, max 0.28 — structural limitation of Poisson
+
 ![Outcome distribution](reports/figures/01_outcome_distribution.png)
 ![Home advantage by season](reports/figures/03_home_advantage.png)
 ![Elo evolution](reports/figures/04_elo_evolution.png)
@@ -54,23 +64,22 @@ Full metrics: `reports/metrics/` · Technical report:
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-pip install -e .n
 
 # 1. Fetch data (openfootball, CC0)
-python -m ucl_predictor.data.fetch
+python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.data.fetch import main; import sys; sys.exit(main())"
 
 # 2. Parse + clean
-python -m ucl_predictor.data.parse --out data/processed/matches.parquet
-python -m ucl_predictor.data.process
+python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.data.parse import main; import sys; sys.exit(main())"
+python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.data.process import main; import sys; sys.exit(main())"
 
 # 3. Features (leakage-safe)
-python -m ucl_predictor.features.build
+python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.features.build import main; import sys; sys.exit(main())"
 
 # 4. Train + evaluate (walk-forward, then held-out test)
-python -m ucl_predictor.models.train
+python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.models.train import main; import sys; sys.exit(main())"
 
 # 5. Tests
-python -m pytest tests/ -q
+pytest tests/ -q
 
 # 6. Dashboard
 streamlit run dashboard/app.py
@@ -97,3 +106,15 @@ data/{raw,processed}  models/  reports/{figures,metrics}
 Results-only data (no xG/shots/odds for UCL), Elo warm-up from 2011-12,
 draw argmax failure, pre-hoc calibration. Full discussion in
 `reports/technical-report.md` §10.
+
+## Phase 2 additions
+
+- **Explainability:** Permutation importance for all models; feature ablation
+  study showing Elo as the most important feature group
+- **Calibration:** Isotonic and Platt scaling experiments on validation data only
+- **Bootstrap CIs:** Block bootstrap confidence intervals accounting for temporal dependence
+- **Error analysis:** Notebook analyzing confusion matrix, draw prediction behavior, calibration by class
+- **Documentation:** Expanded Dixon-Coles mathematical derivation; statistical vs ML model comparison
+- **Reproducibility:** Complete step-by-step guide in `REPRODUCIBILITY.md`
+
+See `PROGRESS.md` for detailed milestone tracking.
