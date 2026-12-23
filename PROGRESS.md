@@ -6,29 +6,77 @@ Maintained per project spec. Updated at every milestone commit.
 
 | # | Milestone | Status |
 |---|-----------|--------|
-| M1 | Repository scaffold | in progress |
-| M2 | Data acquisition pipeline | pending |
-| M3 | Cleaning + data quality report | pending |
+| M1 | Repository scaffold | done |
+| M2 | Data acquisition pipeline | done |
+| M3 | Cleaning + data quality report | done |
 | M4 | EDA notebooks + figures | pending |
-| M5 | Leakage-safe feature engineering | pending |
-| M6 | Model suite + walk-forward evaluation | pending |
-| M7 | Evaluation, calibration, explainability | pending |
+| M5 | Leakage-safe feature engineering | done |
+| M6 | Model suite + walk-forward evaluation | done (first pass) |
+| M7 | Evaluation, calibration, explainability | in progress |
 | M8 | Streamlit dashboard | pending |
-| M9 | Test suite + CI | pending |
+| M9 | Test suite + CI | in progress |
 | M10 | Technical report + README + interview guide | pending |
 
 ## Completed work
 
-- (pending)
+- **M1 scaffold**: git repo, `pyproject.toml` (src layout), `requirements.txt`,
+  `configs/config.yaml`, LICENSE (MIT), PROGRESS.md, `.github/workflows` dir.
+- **M2 data acquisition**: `ucl_predictor.data.fetch` downloads
+  `cl.txt` for all 15 seasons (2011-12 → 2025-26) from
+  `openfootball/champions-league` (CC0), with SHA-256 manifest.
+  football-data.co.uk UCL CSVs are 404 (discontinued); ClubElo API deprecated;
+  both documented in `docs/data-sources.md`.
+- **M3 cleaning**: Football.TXT parser (`data/parse.py`) recovering
+  regulation scores from `a.e.t.`/`pen.` notation (verified against
+  UEFA/BBC records); year inference for yearless date headers; stage
+  normalization across the 2024 format change; canonical team mapping
+  (136 spellings → 108 clubs, explicit alias table); neutral-site flags
+  (finals + 2020-21 Lisbon knockout); `reports/data_quality_report.md`.
+  Result: 1,997 matches, 0 dropped, 0 duplicates.
+- **M5 features**: `features/build.py` — Elo (from scratch, `models/elo.py`),
+  career win%, last-5/10 form (PPG, GF/GA, win%, clean sheets), rest days,
+  head-to-head, stage one-hots, neutral/format flags. All strictly
+  pre-match; `tests/test_features.py` proves truncation invariance.
+- **M6/M7 models**: baselines (frequency, Elo), multinomial logistic
+  regression, Poisson goal model with Dixon-Coles ρ (ML-estimated),
+  RandomForest, XGBoost. Walk-forward backtest (9 expanding folds,
+  2016-17→2024-25) + chronological split train ≤2023-24 / val 2024-25 /
+  test 2025-26.
 
-## Data sources under evaluation
+## Key experimental results (first pass)
 
-- football-data.co.uk UCL CSVs (`mmz4281/{season}/UCL.csv`) — primary candidate, free, includes closing odds (benchmark only, never a feature).
-- ClubElo ratings — candidate secondary source for team-strength features.
-- OpenFootball — cross-validation of results only.
-- StatsBomb Open Data — partial UCL coverage; evaluate availability.
+Walk-forward mean log-loss (lower is better):
+
+| model | log_loss | accuracy | macro F1 |
+|---|---|---|---|
+| poisson (Dixon-Coles) | 0.944 | 0.569 | 0.416 |
+| random_forest | 0.963 | 0.550 | 0.451 |
+| elo | 0.964 | 0.568 | 0.410 |
+| logreg | 0.992 | 0.557 | 0.435 |
+| frequency | 1.053 | 0.458 | 0.209 |
+| frequency_by_stage | 1.057 | 0.459 | 0.216 |
+| xgboost | 1.140 | 0.520 | 0.427 |
+
+Held-out test (2025-26, Poisson): accuracy 0.582, log_loss 0.935,
+Brier 0.551, ECE 0.036. **Draws are never the argmax prediction** —
+draw probabilities are assigned (~20%) but home/away classes dominate
+the max; draw recall = 0. This is a known hardness of 3-way football
+prediction and will be analysed, not hidden.
+
+## Data sources
+
+- Primary: openfootball/champions-league `cl.txt`, CC0 1.0 — 1,997 matches.
+- Auxiliary files fetched but excluded: clq/el/conf qualifiers.
+- football-data.co.uk UCL CSVs: unavailable (404). ClubElo API: deprecated.
+  Details in `docs/data-sources.md`.
 
 ## Blockers / open questions
 
-- Python 3.15 wheel availability for xgboost/lightgbm — verifying during env setup.
-- Coverage of shot/xG statistics in football-data.co.uk UCL files varies by season; document per-season availability.
+- 2026-27 season (current) not yet published upstream; refetch later for
+  live predictions/dashboard freshness.
+- No shot/xG/possession feed for full window — features limited to
+  results-derived statistics (documented limitation).
+- Draw argmax problem: consider reporting draw-probability calibration
+  separately; possibly a dedicated draw-vs-rest analysis.
+- XGBoost underperforms — likely needs calibration/tuning; keep honest
+  negative result or justify a variant.
