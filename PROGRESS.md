@@ -12,10 +12,11 @@ Maintained per project spec. Updated at every milestone commit.
 | M4 | EDA notebooks + figures | done |
 | M5 | Leakage-safe feature engineering | done |
 | M6 | Model suite + walk-forward evaluation | done (first pass) |
-| M7 | Evaluation, calibration, explainability | done (Phase 2) |
+| M7 | Evaluation, calibration, explainability | done (Phase 2 complete) |
 | M8 | Streamlit dashboard | done (v1) |
 | M9 | Test suite + CI | done (v1) |
 | M10 | Technical report + README + interview guide | done (v1) |
+| M11 | Phase 2 additions | done |
 
 ## Completed work
 
@@ -42,15 +43,10 @@ Maintained per project spec. Updated at every milestone commit.
   RandomForest, XGBoost. Walk-forward backtest (9 expanding folds,
   2016-17→2024-25) + chronological split train ≤2023-24 / val 2024-25 /
   test 2025-26.
-- **M7 evaluation (Phase 2)**: Added permutation importance, feature ablation,
-  draw prediction analysis, probability calibration (isotonic/Platt on validation),
-  bootstrap confidence intervals (block bootstrap, temporal dependence).
-  Expanded Dixon-Coles mathematical derivation in `docs/models.md`. Added
-  statistical vs ML model comparison. Domestic league data investigated:
-  openfootball domestic leagues are CC0-licensed; football-data.co.uk domestic
-  CSVs are not suitable (terms prohibit AI/commercial use). Documented in
-  `docs/data-sources.md`. SHAP analysis skipped due to compatibility issues
-  with current shap version.
+- **M11 (Phase 2)**: Explainability (permutation importance, feature ablation),
+  calibration (isotonic/Platt on validation, bootstrap CIs), error analysis notebook,
+  expanded Dixon-Coles derivation, statistical vs ML comparison, domestic league
+  data investigation, reproducibility guide. Committed as separate milestone.
 
 ## Key experimental results (first pass)
 
