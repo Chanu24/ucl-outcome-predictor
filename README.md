@@ -1,34 +1,52 @@
 # ucl-outcome-predictor
 
 Research-oriented machine learning system for predicting UEFA Champions League
-match outcomes (home win / draw / away win) using historical football data.
+match outcomes (home win / draw / away win) from historical results.
 
 **Author:** Chanujan Sharvananthan
-**Status:** Under active development — see `PROGRESS.md`.
+**Status:** Active development — see `PROGRESS.md`.
 
-> This repository is a work in progress and is not yet published publicly.
+> Not yet published publicly.
 
-## Overview
+## Results at a glance
 
-This project builds a reproducible ML pipeline covering data acquisition,
-preprocessing, leakage-safe feature engineering, model comparison, evaluation,
-explainability, and an interactive dashboard. It is developed as part of a
-University of Toronto graduate engineering application and documents both the
-engineering and the mathematical foundations of each model.
+Walk-forward backtest (9 expanding folds, 2016-17 → 2024-25), mean log-loss:
+
+| model | log-loss | accuracy | macro F1 |
+|---|---|---|---|
+| **Poisson + Dixon-Coles** | **0.944** | **0.569** | 0.416 |
+| Random Forest | 0.963 | 0.550 | 0.451 |
+| Elo (from scratch) | 0.964 | 0.568 | 0.410 |
+| Logistic regression | 0.992 | 0.557 | 0.435 |
+| Frequency baseline | 1.053 | 0.458 | 0.209 |
+| XGBoost | 1.140 | 0.520 | 0.427 |
+
+Held-out test on the untouched **2025-26 season** (Poisson + Dixon-Coles):
+accuracy **0.582**, log-loss **0.935**, Brier **0.551**, ECE **0.036**.
+
+![Outcome distribution](reports/figures/01_outcome_distribution.png)
+![Home advantage by season](reports/figures/03_home_advantage.png)
+![Elo evolution](reports/figures/04_elo_evolution.png)
+
+Full metrics: `reports/metrics/` · Technical report:
+`reports/technical-report.md` · Methodology: `docs/models.md`
 
 ## Methodology (summary)
 
-- Target: regulation-time outcome (0 = home win, 1 = draw, 2 = away win).
-- Chronological train/validation/test splits (no random shuffling).
-- Walk-forward / rolling-origin backtesting.
-- Features computed exclusively from information available before kickoff.
-- Betting odds (where present) are used only as an evaluation benchmark, never as model features.
-
-## Repository layout
-
-See the project specification; layout adapts to `src/ucl_predictor/` with
-`data/`, `features/`, `models/`, `evaluation/`, `inference/` subpackages,
-plus `notebooks/`, `tests/`, `dashboard/`, `docs/`, and `reports/`.
+- **Data:** 1,997 UCL matches, 2011-12 → 2025-26, 108 clubs —
+  openfootball/champions-league (CC0). Parser recovers regulation scores
+  from extra-time/penalty notation; explicit team-name canonicalisation;
+  neutral-site flags; SHA-256 acquisition manifest.
+- **Features:** 43 leakage-safe pre-match features — Elo ratings, career
+  win rates, last-5/10 form, rest days, head-to-head, stage/format context.
+  Automated tests prove features cannot see future results.
+- **Validation:** chronological splits only (train ≤2023-24, val 2024-25,
+  test 2025-26) + expanding-window walk-forward backtesting.
+- **Models:** frequency & Elo baselines, multinomial logistic regression,
+  Poisson goal model with Dixon-Coles correction (ρ by ML), Random Forest,
+  XGBoost. The Elo system is implemented from scratch.
+- **Honesty:** draws are never argmax predictions; XGBoost's weaker
+  calibration is reported, not hidden.
 
 ## Quick start
 
@@ -36,17 +54,46 @@ plus `notebooks/`, `tests/`, `dashboard/`, `docs/`, and `reports/`.
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-pip install -e .
+pip install -e .n
+
+# 1. Fetch data (openfootball, CC0)
+python -m ucl_predictor.data.fetch
+
+# 2. Parse + clean
+python -m ucl_predictor.data.parse --out data/processed/matches.parquet
+python -m ucl_predictor.data.process
+
+# 3. Features (leakage-safe)
+python -m ucl_predictor.features.build
+
+# 4. Train + evaluate (walk-forward, then held-out test)
+python -m ucl_predictor.models.train
+
+# 5. Tests
+python -m pytest tests/ -q
+
+# 6. Dashboard
+streamlit run dashboard/app.py
 ```
 
-(Full commands for data acquisition, preprocessing, training, evaluation, and
-the dashboard will be documented as milestones complete.)
+## Repository layout
 
-## Data attribution
+```
+src/ucl_predictor/{data,features,models,evaluation,inference}
+tests/  notebooks/  dashboard/  docs/  configs/
+data/{raw,processed}  models/  reports/{figures,metrics}
+.github/workflows/ci.yml
+```
 
-Data sources and licenses are documented in `docs/data-sources.md` (pending).
-No credentials are required for the planned public sources.
+## Data attribution & licensing
 
-## License
+- Match data: openfootball/champions-league, **CC0 1.0** (public domain).
+- Code: MIT (see `LICENSE`).
+- Evaluated-and-rejected sources documented in `docs/data-sources.md`.
+- No credentials required; no personal data published.
 
-MIT — see `LICENSE`.
+## Limitations
+
+Results-only data (no xG/shots/odds for UCL), Elo warm-up from 2011-12,
+draw argmax failure, pre-hoc calibration. Full discussion in
+`reports/technical-report.md` §10.

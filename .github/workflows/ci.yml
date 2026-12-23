@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Fetch data (openfootball, CC0)
+        run: python -m ucl_predictor.data.fetch
+        env:
+          PYTHONPATH: src
+
+      - name: Parse matches
+        run: python -m ucl_predictor.data.parse --out data/processed/matches.parquet
+        env:
+          PYTHONPATH: src
+
+      - name: Clean matches
+        run: python -m ucl_predictor.data.process
+        env:
+          PYTHONPATH: src
+
+      - name: Build features
+        run: python -m ucl_predictor.features.build
+        env:
+          PYTHONPATH: src
+
+      - name: Run tests
+        run: python -m pytest tests/ -q
+        env:
+          PYTHONPATH: src
