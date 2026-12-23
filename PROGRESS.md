@@ -9,13 +9,13 @@ Maintained per project spec. Updated at every milestone commit.
 | M1 | Repository scaffold | done |
 | M2 | Data acquisition pipeline | done |
 | M3 | Cleaning + data quality report | done |
-| M4 | EDA notebooks + figures | pending |
+| M4 | EDA notebooks + figures | done |
 | M5 | Leakage-safe feature engineering | done |
 | M6 | Model suite + walk-forward evaluation | done (first pass) |
 | M7 | Evaluation, calibration, explainability | in progress |
-| M8 | Streamlit dashboard | pending |
-| M9 | Test suite + CI | in progress |
-| M10 | Technical report + README + interview guide | pending |
+| M8 | Streamlit dashboard | done (v1) |
+| M9 | Test suite + CI | done (v1) |
+| M10 | Technical report + README + interview guide | done (v1) |
 
 ## Completed work
 
