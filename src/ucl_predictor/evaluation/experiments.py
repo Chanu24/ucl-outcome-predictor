@@ -231,7 +231,8 @@ def main(argv: list[str] | None = None) -> int:
     test_path = out / "test_predictions.csv"
     if test_path.exists():
         save("test_paired_differences",
-             paired_differences(loss_table(pd.read_csv(test_path, parse_dates=["date"]))))
+             paired_differences(loss_table(pd.read_csv(test_path, parse_dates=["date"])),
+                                blocks=(30, 10)))
     return 0
 
 

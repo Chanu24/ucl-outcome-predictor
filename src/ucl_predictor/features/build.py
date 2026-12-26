@@ -22,6 +22,7 @@ Domestic      : xelo_* (one Elo table over UCL and domestic matches),
 from __future__ import annotations
 
 from collections import defaultdict, deque
+from itertools import groupby
 from pathlib import Path
 
 import numpy as np
@@ -178,7 +179,20 @@ def build_features(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd.DataFram
 
 
 def build_domestic_features(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd.DataFrame:
-    """Features from one Elo table and match log shared by UCL and domestic games.
+    """Features from one Elo table and match log shared by UCL and domestic games."""
+    return pd.DataFrame(_replay(matches, domestic)[0], index=matches.index)
+
+
+def club_states(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd.DataFrame:
+    """Rating and last match of every club after all supplied results."""
+    _, elo, log = _replay(matches, domestic)
+    return pd.DataFrame([{"club": c, "rating": r, "adj_form_10": np.mean(log[c]["over"]),
+                          "last_match": log[c]["date"], "has_domestic_data": bool(log[c]["pts"])}
+                         for c, r in elo.ratings.items()]).sort_values("rating", ascending=False)
+
+
+def _replay(matches: pd.DataFrame, domestic: pd.DataFrame) -> tuple[list[dict], EloState, dict]:
+    """Walk through all results; return (features per match, ratings, match log).
 
     Dates are processed in order and every fixture on a date is read before any
     result of that date is applied, so a feature only uses strictly earlier days.
@@ -186,7 +200,7 @@ def build_domestic_features(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd
     cols = ["date", "home_club", "away_club", "reg_home", "reg_away"]
     ucl = matches[cols + ["neutral_site"]].assign(row=range(len(matches)), league=None)
     events = pd.concat([ucl, domestic[cols + ["league"]].assign(neutral_site=False, row=-1)],
-                       ignore_index=True)
+                       ignore_index=True).sort_values("date", kind="stable")
     elo = EloState()
     last_seen: dict[str, dict[str, pd.Timestamp]] = {}  # league -> club -> last match
     log = defaultdict(lambda: {"over": deque(maxlen=DOMESTIC_WINDOW),
@@ -194,8 +208,11 @@ def build_domestic_features(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd
                                "gd": deque(maxlen=DOMESTIC_WINDOW), "date": None})
     out: list[dict] = [{}] * len(matches)
 
-    for date, day in events.groupby("date", sort=True):
-        for m in day[day["row"] >= 0].itertuples(index=False):
+    for date, group in groupby(events.itertuples(index=False), key=lambda m: m.date):
+        day = list(group)
+        for m in day:
+            if m.row < 0:
+                continue
             feat = {}
             for side, club in (("home", m.home_club), ("away", m.away_club)):
                 s = log[club]
@@ -211,7 +228,7 @@ def build_domestic_features(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd
             feat["xelo_diff"] = feat["xelo_home"] - feat["xelo_away"]
             out[m.row] = feat
 
-        for m in day.itertuples(index=False):
+        for m in day:
             clubs = (m.home_club, m.away_club)
             if m.row < 0:
                 seen = last_seen.setdefault(m.league, {})
@@ -228,7 +245,7 @@ def build_domestic_features(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd
                 if m.row < 0:
                     s["pts"].append(3 if sign * gd > 0 else int(gd == 0))
                     s["gd"].append(sign * gd)
-    return pd.DataFrame(out, index=matches.index)
+    return out, elo, log
 
 
 def _newcomer_rating(elo: EloState, seen: dict[str, pd.Timestamp], date: pd.Timestamp) -> float:

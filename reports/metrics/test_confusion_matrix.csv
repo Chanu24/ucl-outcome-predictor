@@ -1,0 +1,4 @@
+,pred_home,pred_draw,pred_away
+true_home,67,0,27
+true_draw,16,0,18
+true_away,22,0,39

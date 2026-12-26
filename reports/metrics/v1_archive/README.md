@@ -18,3 +18,6 @@ Do not cite these as current results. Known defects:
    not comparable to the top-label ECE in `test_metrics.csv`.
 6. The 2025-26 test season was used for calibration comparison, permutation
    importance and draw analysis, so it was observed more than once.
+7. `figures/11_calibration_by_class.png` compares all three class
+   probabilities with the *draw* indicator, so its home and away panels are
+   meaningless.

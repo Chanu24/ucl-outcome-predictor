@@ -62,7 +62,7 @@ def fit_deployment(df: pd.DataFrame, seed: int) -> dict:
     ``bootstrap`` holds Poisson models refitted on resampled matches; their
     spread shows parameter uncertainty only, not match randomness.
     """
-    names = ["poisson", "poisson_dom", "elo_logit", "xelo_logit", "logreg_dom"]
+    names = ["poisson_dom", "poisson", "xelo_logit", "elo_logit"]
     rng = np.random.default_rng(seed)
     boot = [fit_model("poisson_dom", df.iloc[rng.integers(0, len(df), len(df))])
             for _ in range(N_BOOTSTRAP_FITS)]
