@@ -34,6 +34,7 @@ from ucl_predictor.evaluation.calibration import (
     calibrate_model_platt,
     block_bootstrap_metrics,
     calibration_error_by_bin,
+    paired_block_bootstrap_difference,
 )
 from ucl_predictor.evaluation.metrics import expected_calibration_error
 from sklearn.metrics import log_loss, accuracy_score
@@ -406,6 +407,75 @@ def run_bootstrap_ci(
     print(f"Saved to {out_path}")
 
 
+def run_paired_bootstrap_differences(
+    y_test: np.ndarray,
+    models: Dict[str, Any],
+    X_test: pd.DataFrame,
+    output_dir: Path,
+) -> None:
+    """Compute paired bootstrap CIs for differences between models."""
+    print("\n=== Paired Bootstrap Differences ===")
+    results = []
+
+    # Get probabilities for all models
+    probs_dict = {}
+    for name, model in models.items():
+        if name == "frequency":
+            base_probs = model.predict_proba(None)
+            probs_dict[name] = np.tile(base_probs, (len(y_test), 1))
+        elif name == "elo":
+            continue  # Skip due to compatibility issues
+        elif name == "poisson":
+            probs_dict[name] = model.predict_proba(X_test)
+        else:
+            probs_dict[name] = model.predict_proba(X_test)
+
+    # Compare each pair
+    model_names = list(probs_dict.keys())
+    for i, name_a in enumerate(model_names):
+        for name_b in model_names[i+1:]:
+            probs_a = probs_dict[name_a]
+            probs_b = probs_dict[name_b]
+
+            # Log loss difference (A - B)
+            ll_diffs, ll_low, ll_high = paired_block_bootstrap_difference(
+                y_test, probs_a, probs_b, log_loss,
+                n_bootstrap=500, block_size=30, random_state=42
+            )
+
+            # Accuracy difference (A - B)
+            acc_fn = lambda y, p: accuracy_score(y, np.argmax(p, axis=1))
+            acc_diffs, acc_low, acc_high = paired_block_bootstrap_difference(
+                y_test, probs_a, probs_b, acc_fn,
+                n_bootstrap=500, block_size=30, random_state=42
+            )
+
+            results.append({
+                "model_a": name_a,
+                "model_b": name_b,
+                "metric": "log_loss",
+                "mean_diff": ll_diffs.mean(),
+                "ci_2.5": ll_low,
+                "ci_97.5": ll_high,
+            })
+            results.append({
+                "model_a": name_a,
+                "model_b": name_b,
+                "metric": "accuracy",
+                "mean_diff": acc_diffs.mean(),
+                "ci_2.5": acc_low,
+                "ci_97.5": acc_high,
+            })
+
+            print(f"{name_a} vs {name_b}: log_loss diff = {ll_diffs.mean():.4f} [{ll_low:.4f}, {ll_high:.4f}]")
+
+    if results:
+        df = pd.DataFrame(results)
+        out_path = output_dir / "bootstrap_differences.csv"
+        df.to_csv(out_path, index=False)
+        print(f"Saved to {out_path}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run explainability and calibration analyses")
     parser.add_argument("--config", default=None)
@@ -437,6 +507,9 @@ def main(argv: list[str] | None = None) -> int:
 
     # Bootstrap CIs
     run_bootstrap_ci(y_test, models, X_test, output_dir)
+
+    # Paired bootstrap differences
+    run_paired_bootstrap_differences(y_test, models, X_test, output_dir)
 
     print(f"\nAll results saved to {output_dir}")
     return 0

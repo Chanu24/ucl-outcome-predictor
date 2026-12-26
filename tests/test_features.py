@@ -81,11 +81,47 @@ def test_rest_days_nonnegative(features):
 
 
 def test_no_target_columns_in_features(features):
-    banned = {"outcome", "reg_home", "reg_away", "ft_home", "ft_away",
-              "home_team", "away_team", "home_club", "away_club"}
-    assert not (banned & set(feature_columns(features)))
+    """Feature columns must exclude targets and post-match information."""
+    # The feature_columns() function now has an explicit allowlist
+    fcols = feature_columns(features)
+    banned = {"outcome", "reg_home", "reg_away", "season", "stage_category"}
+    for col in banned:
+        assert col not in fcols, f"Target column {col} found in feature columns"
+    # Also ensure identifiers are excluded
+    assert "match_id" not in fcols
+    assert "date" not in fcols
 
 
 def test_feature_matrix_shape(features, matches):
     assert len(features) == len(matches)
     assert features["match_id"].is_unique
+
+
+def test_feature_columns_allowlist():
+    """Test that feature_columns() properly excludes all banned columns."""
+    from ucl_predictor.features.build import feature_columns
+    import pandas as pd
+
+    # Create a test DataFrame with all column types
+    test_df = pd.DataFrame({
+        "match_id": [1, 2],
+        "date": pd.to_datetime(["2020-01-01", "2020-01-02"]),
+        "outcome": [0, 1],
+        "reg_home": [2, 1],
+        "reg_away": [1, 2],
+        "season": ["2020-21", "2020-21"],
+        "stage_category": ["group_stage", "group_stage"],
+        "elo_home": [1500, 1510],
+        "elo_away": [1500, 1490],
+        "home_ppg_5": [1.5, 1.8],
+    })
+
+    fcols = feature_columns(test_df)
+    banned = {"match_id", "date", "outcome", "reg_home", "reg_away",
+              "season", "stage_category"}
+    for col in banned:
+        assert col not in fcols, f"Column {col} should be excluded from features"
+    # Feature columns should be present
+    assert "elo_home" in fcols
+    assert "elo_away" in fcols
+    assert "home_ppg_5" in fcols

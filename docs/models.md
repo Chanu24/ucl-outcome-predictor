@@ -121,6 +121,36 @@ P_adj(h,a) = P_ind(h,a)           otherwise
 The probabilities are then renormalized to sum to 1 before computing outcome
 probabilities.
 
+**Why draws are never argmax in our fitted model:**
+
+The independent Poisson model structure can theoretically predict draws as the
+maximum-probability class when teams are evenly matched (λ_h ≈ λ_a). However,
+in our fitted model on UCL data, the Elo differences and form features typically
+produce unequal λ_h and λ_a values, causing the product P(h)·P(a) to be maximized
+when one team scores more than the other.
+
+Empirical evidence from the 2025-26 test set:
+- Observed draw frequency: 18.0% (34/189 matches)
+- Mean predicted draw probability: 22.0%
+- Median predicted draw probability: 23.7%
+- Maximum predicted draw probability: 28.2%
+- Draws as argmax predictions: 0%
+
+The model actually overpredicts draws on average (22% vs 18% observed), but
+the maximum draw probability never exceeds 28.2%, while home/away probabilities
+regularly exceed 40-50%. This is a property of our specific data distribution
+and fitted parameters, not a fundamental limitation of Poisson models.
+
+In theory, for evenly matched teams (Elo diff ≈ 0, similar form), the Poisson
+model could predict draws as argmax. The lack of such predictions in our results
+reflects the distribution of UCL fixtures, which typically feature stronger vs
+weaker teams rather than perfectly balanced matchups.
+
+**Potential remedies** (not implemented):
+- A dedicated draw-vs-non-draw binary classifier could improve draw prediction
+- A Bayesian hierarchical model that shares strength across scorelines
+- A correlated Poisson model (bivariate Poisson) instead of independent Poisson
+
 **Limitations:**
 - Goal independence ignores time-varying game-state effects (red cards,
   tactical substitutions, score effects)

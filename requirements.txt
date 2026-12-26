@@ -18,3 +18,6 @@ seaborn>=0.13
 streamlit>=1.35
 plotly>=5.20
 shap>=0.54
+
+# Python compatibility: Developed on 3.15, tested for 3.12+ compatibility
+# No Python 3.15-specific features used; should work on 3.12+

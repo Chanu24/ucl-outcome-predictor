@@ -81,7 +81,30 @@ prediction and will be analysed, not hidden.
   live predictions/dashboard freshness.
 - No shot/xG/possession feed for full window — features limited to
   results-derived statistics (documented limitation).
-- Draw argmax problem: consider reporting draw-probability calibration
-  separately; possibly a dedicated draw-vs-rest analysis.
-- XGBoost underperforms — likely needs calibration/tuning; keep honest
-  negative result or justify a variant.
+- Draw argmax problem: draw recall = 0 in current Poisson model. Documented
+  limitation; could be addressed with a dedicated draw-vs-rest binary classifier
+  in future work.
+- XGBoost underperforms — calibrated ECE is reasonable but uncalibrated ECE is poor.
+  Kept as honest negative result.
+
+## Phase 3 status
+
+- Domestic league data: Assessed CC0 coverage (excellent, e.g., Premier League 2000-01 → 2026-27),
+  but integration deferred due to engineering complexity. Current feature set
+  (Elo + all-form) already captures most signal.
+- Data leakage audit: Completed.
+  - The Phase 2 explainability script initially had a bug where `outcome` was accidentally included.
+  - Fixed by adding explicit exclusion in line 62 of `run_explainability.py`.
+  - The training pipeline (`train.py`) was always correct — `outcome` is separate from features.
+  - Added explicit allowlist in `feature_columns()` to exclude: outcome, reg_home, reg_away, season, stage_category.
+  - Added automated test `test_feature_columns_allowlist()` to verify allowlist enforcement.
+  - All 17 tests pass; regeneration of Phase 2 metrics confirmed correct behavior.
+- Calibration: Verified that calibration is fitted on validation data only (`X_val, y_val`)
+  and evaluated on test data (`X_test, y_test`). The Platt scaling function was cleaned up
+  to remove redundant lines. Calibration improves ECE modestly but increases log-loss
+  (overfitting risk).
+- Draw prediction analysis: Corrected documentation. The lack of draw argmax predictions
+  is specific to our fitted model and UCL fixture distribution (typically strong vs weak teams),
+  not a fundamental Poisson limitation. The model overpredicts draws on average (22% vs 18% observed).
+- Metrics regenerated: All Phase 2 metrics (permutation importance, feature ablation,
+  draw analysis, calibration, bootstrap CI) regenerated with the corrected pipeline.

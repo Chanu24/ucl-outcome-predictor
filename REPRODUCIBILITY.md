@@ -154,17 +154,14 @@ pytest tests/test_features.py -v
 
 4. **Elo model**: The Elo baseline has compatibility issues with DataFrame input in the explainability pipeline; skipped for bootstrap CI.
 
-## Software Versions
+## Python Compatibility
 
-- Python: 3.15.2
-- pandas: 3.1.2
-- numpy: 2.5.4
-- scikit-learn: 1.10.0
-- xgboost: 3.5.0
-- scipy: 1.18.1
-- shap: 0.54.1 (installed but not used due to compatibility)
-- streamlit: 1.40+
-- pytest: 9.2.0
+- **Development version**: Python 3.15.2
+- **Target compatibility**: Python 3.12+
+- No Python 3.15-specific features are used
+- All dependencies have wheels for Python 3.12+
+
+SHAP 0.54 has compatibility issues with the current codebase (output format differences across versions). Permutation importance is provided as an alternative. Future work may update SHAP integration once compatibility stabilizes.
 
 ## Platform Compatibility
 

@@ -42,20 +42,24 @@ target distribution; they are documented here as a possible future extension.
 ## Future extension: domestic league form
 
 OpenFootball provides CC0-licensed domestic league data for major European leagues:
-- England: Premier League, Championship, League One, League Two
+- England: Premier League, Championship, League One, League Two (2000-01 → 2026-27)
 - Germany: Bundesliga, 2. Bundesliga, 3. Liga
 - Spain: La Liga, Segunda División
 - Italy: Serie A, Serie B
 - France: Ligue 1, Ligue 2
 - And others via `openfootball/england`, `openfootball/deutschland`, `openfootball/espana`, `openfootball/italy`, `openfootball/europe`
 
-This could be used to compute separate domestic-form metrics (domestic PPG, recent domestic results) to complement European form. Implementation would require:
-1. Fetching and parsing multiple league-season files
-2. Canonical team-name mapping across competitions (clubs appear in multiple datasets with variant spellings)
-3. Computing rolling domestic form in parallel with European form
-4. Ensuring temporal alignment (domestic matches often interleaved with UCL fixtures)
+**Feasibility assessment (Phase 3):**
+- Coverage is excellent (e.g., Premier League 2000-01 → 2026-27, CC0)
+- Would require new infrastructure: fetcher for domestic leagues, team-name canonicalization across competitions, temporal alignment of domestic vs European fixtures
+- Engineering effort is non-trivial; would require:
+  1. Fetching and parsing multiple league-season files
+  2. Team-name mapping between UCL and domestic datasets (e.g., "Real Madrid CF" vs "Real Madrid")
+  3. Computing separate domestic form metrics (domestic PPG, recent domestic results)
+  4. Ensuring strict temporal boundaries (only pre-match domestic results used)
+  5. Feature group expansion and re-evaluation
 
-This is deferred to a future milestone because the current feature set (Elo + all-form PPG/goals) already captures most of the signal, and the engineering effort is non-trivial.
+Given the scope and time constraints, domestic league integration is deferred to a future milestone. The current feature set (Elo + all-form PPG/goals) already captures most of the signal, and the primary research question can be answered without domestic-specific features.
 
 ## Consequences for the feature set
 

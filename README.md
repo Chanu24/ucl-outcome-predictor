@@ -31,8 +31,8 @@ Bootstrap 95% CI (block bootstrap, 500 samples):
 **Phase 2 findings:**
 - Permutation importance: `elo_diff` is the top feature for RF/XGBoost; form features dominate for logreg
 - Feature ablation: Removing Elo causes the largest performance drop (+0.039 log loss)
-- Calibration: Isotonic calibration improves ECE from 0.286 → 0.001 for Random Forest
-- Draw prediction: Never argmax (0%); draw prob mean 0.22, max 0.28 — structural limitation of Poisson
+- Calibration: Isotonic calibration improves ECE modestly (logreg: 0.081 → 0.068, RF: 0.076 → 0.070) but increases log-loss (overfitting risk)
+- Draw prediction: Never argmax (0%) in our fitted model; draw prob mean 0.22, max 0.28. This reflects the UCL fixture distribution (typically strong vs weak teams), not a fundamental Poisson limitation. The model overpredicts draws on average (22% vs 18% observed).
 
 ![Outcome distribution](reports/figures/01_outcome_distribution.png)
 ![Home advantage by season](reports/figures/03_home_advantage.png)

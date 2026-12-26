@@ -168,8 +168,18 @@ def build_features(matches: pd.DataFrame) -> pd.DataFrame:
 
 
 def feature_columns(df: pd.DataFrame) -> list[str]:
-    """All model input columns (everything except identifiers)."""
-    return [c for c in df.columns if c not in {"match_id", "date"}]
+    """All model input columns (identifiers and targets excluded).
+
+    Explicit allowlist: excludes match_id, date, outcome, regulation scores,
+    season, stage_category. Only feature columns are returned.
+    """
+    EXCLUDED = {
+        "match_id", "date",
+        "outcome",  # target
+        "reg_home", "reg_away",  # regulation scores (post-match info)
+        "season", "stage_category",  # metadata, not predictive features
+    }
+    return [c for c in df.columns if c not in EXCLUDED]
 
 
 def main(argv: list[str] | None = None) -> int:

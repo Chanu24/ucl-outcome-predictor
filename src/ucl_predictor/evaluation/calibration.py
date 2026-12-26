@@ -12,6 +12,15 @@ from typing import Callable, Tuple, Dict, Any
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.metrics import log_loss, brier_score_loss, accuracy_score
 
+__all__ = [
+    "calibrate_model_isotonic",
+    "calibrate_model_platt",
+    "block_bootstrap_metrics",
+    "calibration_error_by_bin",
+    "expected_calibration_error",
+    "paired_block_bootstrap_difference",
+]
+
 
 def calibrate_model_isotonic(
     model: Any,
@@ -76,17 +85,15 @@ def calibrate_model_platt(
     """
     from sklearn.linear_model import LogisticRegression
 
-    # Get validation predictions
-    val_probs = model.predict_proba(X_test)
+    # Get validation predictions for calibration fitting
+    val_probs_val = model.predict_proba(X_val)
 
     # Fit logistic regression to map uncalibrated probs to calibrated probs
     # This is a simple Platt scaling approach
     calibrator = LogisticRegression(max_iter=1000, solver='lbfgs')
-    calibrator.fit(val_probs, y_val)  # Actually need validation here
-    # Better: fit on validation predictions vs true labels
-    val_probs_val = model.predict_proba(X_val)
     calibrator.fit(val_probs_val, y_val)
 
+    # Apply to test
     test_probs = model.predict_proba(X_test)
     calibrated_test_probs = calibrator.predict_proba(test_probs)
 
@@ -227,3 +234,62 @@ def expected_calibration_error(
     bin_df["abs_error"] = np.abs(bin_df["prob_mean"] - bin_df["freq_mean"])
     ece = (bin_df["weight"] * bin_df["abs_error"]).sum()
     return ece
+
+
+def paired_block_bootstrap_difference(
+    y_true: np.ndarray,
+    y_pred_proba_a: np.ndarray,
+    y_pred_proba_b: np.ndarray,
+    metric: Callable,
+    n_bootstrap: int = 1000,
+    block_size: int = 30,
+    random_state: int = 42,
+) -> Tuple[np.ndarray, float, float]:
+    """Paired block bootstrap for difference between two models.
+
+    Uses the same block indices for both models to compute paired differences,
+    accounting for temporal dependence while maintaining pairing.
+
+    Parameters
+    ----------
+    y_true : true labels
+    y_pred_proba_a : predicted probabilities from model A (n_samples, n_classes)
+    y_pred_proba_b : predicted probabilities from model B (n_samples, n_classes)
+    metric : scoring function (e.g., log_loss, accuracy_score)
+    n_bootstrap : number of bootstrap samples
+    block_size : size of temporal blocks
+    random_state : random seed
+
+    Returns
+    -------
+    (diff_scores, lower_ci, upper_ci) where diff_scores are A - B differences,
+    and CI is 95% percentile interval for the difference
+    """
+    rng = np.random.default_rng(random_state)
+    n = len(y_true)
+    diffs = []
+
+    for _ in range(n_bootstrap):
+        # Sample blocks with replacement (same indices for both models)
+        n_blocks = n // block_size + 1
+        block_starts = rng.integers(0, n - block_size + 1, size=n_blocks)
+        indices = []
+        for start in block_starts:
+            block_end = min(start + block_size, n)
+            indices.extend(range(start, block_end))
+            if len(indices) >= n:
+                break
+        indices = np.array(indices[:n])
+
+        boot_y_true = y_true[indices]
+        boot_pred_a = y_pred_proba_a[indices]
+        boot_pred_b = y_pred_proba_b[indices]
+
+        score_a = metric(boot_y_true, boot_pred_a)
+        score_b = metric(boot_y_true, boot_pred_b)
+        diffs.append(score_a - score_b)
+
+    diffs = np.array(diffs)
+    lower = np.percentile(diffs, 2.5)
+    upper = np.percentile(diffs, 97.5)
+    return diffs, lower, upper
