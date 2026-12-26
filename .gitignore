@@ -10,9 +10,11 @@ venv/
 env/
 
 # Data (raw data is large; keep manifests for provenance)
-data/raw/*
+data/raw/**
+!data/raw/*/
 !data/raw/.gitkeep
-!data/raw/**/manifest.json
+!data/raw/*/manifest.json
+data/raw/football_data/
 data/processed/*.parquet
 data/processed/*.csv
 !data/processed/.gitkeep
@@ -22,12 +24,6 @@ models/*.joblib
 models/*.pkl
 !models/.gitkeep
 
-# Reports / figures generated at runtime (keep structure)
-reports/figures/*.png
-reports/figures/*.pdf
-!reports/figures/.gitkeep
-reports/metrics/*.csv
-!reports/metrics/.gitkeep
 
 # Jupyter
 .ipynb_checkpoints/
@@ -44,8 +40,6 @@ Thumbs.db
 .claude/
 .codex/
 .gitattributes
-AGENTS.md
-CLAUDE.md
 graphify-out/
 
 # Secrets
