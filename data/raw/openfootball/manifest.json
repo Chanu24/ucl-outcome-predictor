@@ -1,0 +1,274 @@
+{
+  "files": {
+    "2011-12/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2011-12/cl.txt",
+      "season": "2011-12",
+      "file": "cl.txt",
+      "sha256": "5820927a22fdf615d88120a50f770eeed2e2105daf9b0582963a5d67331b9060",
+      "bytes": 10477,
+      "fetched_at": "2026-12-26T14:26:55+00:00"
+    },
+    "2012-13/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2012-13/cl.txt",
+      "season": "2012-13",
+      "file": "cl.txt",
+      "sha256": "1a60314a79ce760cc718eaab7cc5ab1d4f1534eeb788e19f0d102926988ccff5",
+      "bytes": 10400,
+      "fetched_at": "2026-12-26T14:26:56+00:00"
+    },
+    "2013-14/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2013-14/cl.txt",
+      "season": "2013-14",
+      "file": "cl.txt",
+      "sha256": "94f5ad78f136f476075bfc2efa15e0993e7a3646b3cd6792bd5bbf43f990b2ad",
+      "bytes": 10476,
+      "fetched_at": "2026-12-26T14:26:57+00:00"
+    },
+    "2014-15/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2014-15/cl.txt",
+      "season": "2014-15",
+      "file": "cl.txt",
+      "sha256": "d6d77f60e415ae5e61e1fdb274d61fe54d6525e2fa6bd7284e343c2e7deee479",
+      "bytes": 10454,
+      "fetched_at": "2026-12-26T14:26:57+00:00"
+    },
+    "2015-16/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2015-16/cl.txt",
+      "season": "2015-16",
+      "file": "cl.txt",
+      "sha256": "09b7c605a6c723ffd85b9cb8a36f6bcf427485b9b0427b49014da22d455a8d8c",
+      "bytes": 10471,
+      "fetched_at": "2026-12-26T14:26:59+00:00"
+    },
+    "2016-17/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2016-17/cl.txt",
+      "season": "2016-17",
+      "file": "cl.txt",
+      "sha256": "fe604207c9e945d2a76ed9d660b5499c4680d8b474aeeb166d585f819c029a31",
+      "bytes": 10446,
+      "fetched_at": "2026-12-26T14:26:59+00:00"
+    },
+    "2017-18/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2017-18/cl.txt",
+      "season": "2017-18",
+      "file": "cl.txt",
+      "sha256": "5f022938be481f3f9fa88fa7580033aab631a9dd321170d2e7b7ee558c92e468",
+      "bytes": 10389,
+      "fetched_at": "2026-12-26T14:27:00+00:00"
+    },
+    "2018-19/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2018-19/cl.txt",
+      "season": "2018-19",
+      "file": "cl.txt",
+      "sha256": "7ae98396b779c3e97d049e77bbd0af6dabedcecdd73fa17d27a212aadd18c727",
+      "bytes": 10379,
+      "fetched_at": "2026-12-26T14:27:01+00:00"
+    },
+    "2019-20/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2019-20/cl.txt",
+      "season": "2019-20",
+      "file": "cl.txt",
+      "sha256": "e0f6d8990b3110108193eecdcd698dfa48b6f324ffa7532cdc11aea19f7ee419",
+      "bytes": 9967,
+      "fetched_at": "2026-12-26T14:27:02+00:00"
+    },
+    "2020-21/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2020-21/cl.txt",
+      "season": "2020-21",
+      "file": "cl.txt",
+      "sha256": "9d94e40aa2fe2e98cbe5eedcffb7b9223daaaf3acf682411f4965f92a65d666e",
+      "bytes": 10495,
+      "fetched_at": "2026-12-26T14:27:03+00:00"
+    },
+    "2020-21/el.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2020-21/el.txt",
+      "season": "2020-21",
+      "file": "el.txt",
+      "sha256": "d494cc0c88c951d92b3839f2e425752a382f2779de251a0df115a1f19b308f21",
+      "bytes": 16559,
+      "fetched_at": "2026-12-26T14:27:03+00:00"
+    },
+    "2021-22/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2021-22/cl.txt",
+      "season": "2021-22",
+      "file": "cl.txt",
+      "sha256": "36241f4479aa9efda62c62318366bbf36f84cc8719f6387c5747cb5dea7ec519",
+      "bytes": 10428,
+      "fetched_at": "2026-12-26T14:27:04+00:00"
+    },
+    "2021-22/conf.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2021-22/conf.txt",
+      "season": "2021-22",
+      "file": "conf.txt",
+      "sha256": "5537cd70cc73898f2c44c1c512be6cd7abfc147df1aa6716a41a2a66dbc4aff1",
+      "bytes": 11542,
+      "fetched_at": "2026-12-26T14:27:05+00:00"
+    },
+    "2021-22/el.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2021-22/el.txt",
+      "season": "2021-22",
+      "file": "el.txt",
+      "sha256": "0bd953fd4927f096a8e4162c414b639801d4c5d33b49cba33ac54fcf565bf788",
+      "bytes": 11655,
+      "fetched_at": "2026-12-26T14:27:05+00:00"
+    },
+    "2022-23/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2022-23/cl.txt",
+      "season": "2022-23",
+      "file": "cl.txt",
+      "sha256": "bf9cd05939b055f12ee9b095bec1c20a0922277bef8940172218548de2e7b93a",
+      "bytes": 10399,
+      "fetched_at": "2026-12-26T14:27:06+00:00"
+    },
+    "2022-23/conf.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2022-23/conf.txt",
+      "season": "2022-23",
+      "file": "conf.txt",
+      "sha256": "a40da4aab99944bdcd2976f9419ea817badb5dfc8f165d18242945109532b555",
+      "bytes": 11629,
+      "fetched_at": "2026-12-26T14:27:07+00:00"
+    },
+    "2022-23/el.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2022-23/el.txt",
+      "season": "2022-23",
+      "file": "el.txt",
+      "sha256": "e71450d2a60478dbcb253ce4eef1f95c262caafaaa715735f9d838bb2920311a",
+      "bytes": 11642,
+      "fetched_at": "2026-12-26T14:27:08+00:00"
+    },
+    "2023-24/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2023-24/cl.txt",
+      "season": "2023-24",
+      "file": "cl.txt",
+      "sha256": "5872bee720b32410f28c5272fb7fe7b07aa0f66bcb31ffe157893d75c14c47c5",
+      "bytes": 10428,
+      "fetched_at": "2026-12-26T14:27:08+00:00"
+    },
+    "2023-24/conf.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2023-24/conf.txt",
+      "season": "2023-24",
+      "file": "conf.txt",
+      "sha256": "d7030d077ffe5f4d8ddc6eae3e50b846b9409bd085593fde08342ddbae80f909",
+      "bytes": 11715,
+      "fetched_at": "2026-12-26T14:27:09+00:00"
+    },
+    "2023-24/el.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2023-24/el.txt",
+      "season": "2023-24",
+      "file": "el.txt",
+      "sha256": "2655fbfb3b636e3584664531463719711e79ea58a17cb27543a9521bfc1c1818",
+      "bytes": 11623,
+      "fetched_at": "2026-12-26T14:27:10+00:00"
+    },
+    "2024-25/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2024-25/cl.txt",
+      "season": "2024-25",
+      "file": "cl.txt",
+      "sha256": "c2692b22af02c5df4587b69c5f430aebf7d936845b5337aee462ce8e649eb1b5",
+      "bytes": 15374,
+      "fetched_at": "2026-12-26T14:27:11+00:00"
+    },
+    "2024-25/clq.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2024-25/clq.txt",
+      "season": "2024-25",
+      "file": "clq.txt",
+      "sha256": "a39cc3ed20233ce2fcc490d4feda4a67dacf0d8080c83f4078ab34eca4632c25",
+      "bytes": 7157,
+      "fetched_at": "2026-12-26T14:27:11+00:00"
+    },
+    "2024-25/conf.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2024-25/conf.txt",
+      "season": "2024-25",
+      "file": "conf.txt",
+      "sha256": "b2534794b2e8f70ed8734c2fd7baf9dc0f500c0ab9dd4fc575d82815340574d7",
+      "bytes": 11947,
+      "fetched_at": "2026-12-26T14:27:12+00:00"
+    },
+    "2024-25/confq.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2024-25/confq.txt",
+      "season": "2024-25",
+      "file": "confq.txt",
+      "sha256": "1e248f3fbd2c9c8860a795373eba7b9f1f943a9dc672a4d4a3c3ad5452723fea",
+      "bytes": 19830,
+      "fetched_at": "2026-12-26T14:27:13+00:00"
+    },
+    "2024-25/el.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2024-25/el.txt",
+      "season": "2024-25",
+      "file": "el.txt",
+      "sha256": "4f004729005e45fb26e5a4adff614d5c6081564e504137705cceaa15a9213bd9",
+      "bytes": 14594,
+      "fetched_at": "2026-12-26T14:27:13+00:00"
+    },
+    "2024-25/elq.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2024-25/elq.txt",
+      "season": "2024-25",
+      "file": "elq.txt",
+      "sha256": "6bd4db7e8993c35c4e57d9474bf3e1062d46a51a27c089c901e68bb0581a78ff",
+      "bytes": 6384,
+      "fetched_at": "2026-12-26T14:27:14+00:00"
+    },
+    "2025-26/cl.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2025-26/cl.txt",
+      "season": "2025-26",
+      "file": "cl.txt",
+      "sha256": "2b1877308587ff1004c21b8e961b9050b8754f968244e0635eb005040fd9d5cb",
+      "bytes": 15265,
+      "fetched_at": "2026-12-26T14:27:15+00:00"
+    },
+    "2025-26/clq.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2025-26/clq.txt",
+      "season": "2025-26",
+      "file": "clq.txt",
+      "sha256": "2212922ca831a0ebb4bb8be07575392f53f1294acc47ffab15c7a1ad121f7d37",
+      "bytes": 7287,
+      "fetched_at": "2026-12-26T14:27:15+00:00"
+    },
+    "2025-26/confq.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2025-26/confq.txt",
+      "season": "2025-26",
+      "file": "confq.txt",
+      "sha256": "417d8fd7f0b79771f4293476a3815a0db6cfd3391e457b46e0fa2ddea81965c4",
+      "bytes": 19716,
+      "fetched_at": "2026-12-26T14:27:16+00:00"
+    },
+    "2025-26/elq.txt": {
+      "status": "ok",
+      "url": "https://raw.githubusercontent.com/openfootball/champions-league/abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef/2025-26/elq.txt",
+      "season": "2025-26",
+      "file": "elq.txt",
+      "sha256": "91f6d5440da9d100322be0de8ad95df8d873040abba4af8986147d9da55e5e32",
+      "bytes": 6474,
+      "fetched_at": "2026-12-26T14:27:16+00:00"
+    }
+  }
+}

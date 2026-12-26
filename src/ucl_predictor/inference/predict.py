@@ -8,14 +8,15 @@ therefore sees only prior results.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import joblib
 import numpy as np
 import pandas as pd
 
 from ucl_predictor import util
-from ucl_predictor.features.build import STAGE_CATEGORIES, build_features, feature_columns
+from ucl_predictor.features.build import (
+    build_features,
+    feature_columns,
+)
 
 MODELS_DIR = util.project_path("models")
 CLASS_NAMES = ["Home win", "Draw", "Away win"]
@@ -98,7 +99,6 @@ def predict_fixture(home_club: str, away_club: str, date: pd.Timestamp,
     out = {"features": feat, "models": {}}
 
     # Elo baseline
-    from ucl_predictor.models.baselines import EloModel, FrequencyModel
     from ucl_predictor.models.elo import elo_probabilities
 
     elo_diff = float(feat["elo_diff"])

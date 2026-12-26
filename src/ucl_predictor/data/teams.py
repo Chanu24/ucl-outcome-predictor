@@ -145,3 +145,59 @@ def canonical_team(name: str) -> str:
 def unmapped_teams(names: list[str]) -> list[str]:
     """Return observed names that have no canonical mapping."""
     return sorted({n for n in names if n not in _ALIAS_TO_CANONICAL})
+
+
+# Spellings that occur only in the domestic files -> canonical name. Names in
+# neither table are used as they are.
+DOMESTIC_ALIASES: dict[str, str] = {
+    # England
+    "Brighton & Hove Albion FC": "Brighton & Hove Albion",
+    "Crystal Palace FC": "Crystal Palace",
+    "Hull City AFC": "Hull City",
+    "Leicester City FC": "Leicester City",
+    "Norwich City FC": "Norwich City",
+    "Sheffield United FC": "Sheffield United",
+    "West Bromwich Albion FC": "West Bromwich Albion",
+    "West Ham United FC": "West Ham United",
+    "Wolverhampton Wanderers FC": "Wolverhampton Wanderers",
+    # Germany
+    "FC St. Pauli 1910": "FC St. Pauli",
+    "SV Werder Bremen": "Werder Bremen",
+    "SpVgg Greuther Fürth 1903": "SpVgg Greuther Fürth",
+    "TSG 1899 Hoffenheim": "1899 Hoffenheim",
+    # Spain
+    "Deportivo Alavés": "CD Alavés",
+    "RC Celta de Vigo": "RC Celta",
+    "RC Deportivo La Coruña": "Deportivo La Coruña",
+    "RCD Espanyol de Barcelona": "Espanyol Barcelona",
+    "Rayo Vallecano de Madrid": "Rayo Vallecano",
+    "Real Betis Balompié": "Real Betis",
+    "Real Valladolid CF": "Real Valladolid",
+    # Italy
+    "Bologna FC": "Bologna",
+    "Hellas Verona FC": "Hellas Verona",
+    "Parma FC": "Parma Calcio 1913",
+    "UC Sampdoria": "Sampdoria",
+    "US Sassuolo Calcio": "Sassuolo Calcio",
+    # France
+    "ES Troyes AC": "ESTAC Troyes",
+    "RC Strasbourg Alsace": "RC Strasbourg",
+    "Stade Rennais FC 1901": "Stade Rennais",
+    # Netherlands
+    "AZ": "AZ Alkmaar",
+    "FC Twente '65": "FC Twente",
+    "NEC": "NEC Nijmegen",
+    "SBV Vitesse": "Vitesse",
+    "SC Cambuur-Leeuwarden": "SC Cambuur",
+    "SC Heerenveen": "sc Heerenveen",
+    "Willem II Tilburg": "Willem II",
+    # Portugal
+    "Boavista FC": "Boavista",
+    "GD Estoril Praia": "GD Estoril",
+    "Gil Vicente FC": "Gil Vicente",
+}
+
+
+def domestic_club(name: str) -> str:
+    """Canonical name for a club in a domestic-league file."""
+    return _ALIAS_TO_CANONICAL.get(name) or DOMESTIC_ALIASES.get(name, name)

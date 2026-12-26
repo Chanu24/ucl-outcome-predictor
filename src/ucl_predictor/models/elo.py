@@ -7,7 +7,8 @@ against club j is
 
     E_i = 1 / (1 + 10^(-(R_i + H_i - R_j - H_j) / 400))
 
-where H_i is a home-advantage offset applied only to the home club.
+where H_i is a home-advantage offset applied only to the home club, and only
+when the match is not at a neutral venue.
 After the match the ratings are updated by
 
     R_i' = R_i + K * (S_i - E_i)
@@ -61,11 +62,12 @@ class EloState:
             return 1.0
         return 1.0 + min(abs(goal_diff), GD_CAP) * GD_WEIGHT
 
-    def update(self, home: str, away: str, home_goals: int, away_goals: int) -> None:
-        """Apply one finished match to the ratings."""
+    def update(self, home: str, away: str, home_goals: int, away_goals: int,
+               neutral: bool = False) -> float:
+        """Apply one finished match; return the home side's score minus expectation."""
         rh, ra = self.rating(home), self.rating(away)
         # Home club gets the home-advantage offset in the expectation only.
-        e_home = self._expected(rh, ra, self.home_advantage, 0.0)
+        e_home = self._expected(rh, ra, 0.0 if neutral else self.home_advantage, 0.0)
         e_away = 1.0 - e_home
         gd = home_goals - away_goals
         k_eff = self.k * self._k_multiplier(gd)
@@ -77,6 +79,7 @@ class EloState:
             s_home, s_away = 0.0, 1.0
         self.ratings[home] = rh + k_eff * (s_home - e_home)
         self.ratings[away] = ra + k_eff * (s_away - e_away)
+        return s_home - e_home
 
 
 def compute_elo_before(matches: pd.DataFrame) -> pd.DataFrame:
@@ -85,7 +88,7 @@ def compute_elo_before(matches: pd.DataFrame) -> pd.DataFrame:
     Parameters
     ----------
     matches : DataFrame with columns
-        date, home_club, away_club, reg_home, reg_away
+        date, home_club, away_club, reg_home, reg_away, neutral_site
         (already sorted chronologically or sortable by date).
 
     Returns
@@ -99,7 +102,8 @@ def compute_elo_before(matches: pd.DataFrame) -> pd.DataFrame:
     for row in df.itertuples(index=False):
         home_before.append(state.rating(row.home_club))
         away_before.append(state.rating(row.away_club))
-        state.update(row.home_club, row.away_club, row.reg_home, row.reg_away)
+        state.update(row.home_club, row.away_club, row.reg_home, row.reg_away,
+                     row.neutral_site)
     out = pd.DataFrame(
         {
             "elo_home_before": home_before,

@@ -6,9 +6,8 @@ Steps:
    and the 2020-21 "Gruppe" header typo).
 3. Neutral-venue flagging:
    - the final is always at a neutral venue;
-   - the entire 2020-21 knockout stage was played as single-leg matches in
-     Lisbon (and the final in Porto) behind closed doors, so home/away is
-     nominal only;
+   - the 2019-20 quarterfinals and semifinals were single-leg ties in Lisbon;
+   - seven 2020-21 knockout legs were relocated by COVID travel rules;
    - all other matches are treated as genuine home/away fixtures.
 4. Data-quality report (counts, exclusions, per-season coverage).
 
@@ -25,6 +24,15 @@ import pandas as pd
 
 from ucl_predictor import util
 from ucl_predictor.data import teams
+
+# 2020-21 legs moved to a third country (nominal home club, away club).
+RELOCATED_2020_21 = {
+    ("RB Leipzig", "Liverpool"), ("Liverpool", "RB Leipzig"),          # Budapest
+    ("Borussia Mönchengladbach", "Manchester City"),                   # Budapest
+    ("Manchester City", "Borussia Mönchengladbach"),                   # Budapest
+    ("Atlético Madrid", "Chelsea"),                                    # Bucharest
+    ("FC Porto", "Chelsea"), ("Chelsea", "FC Porto"),                  # Seville
+}
 
 KNOCKOUT_CATEGORIES = {"playoff", "round_of_16", "quarterfinal", "semifinal", "final"}
 
@@ -63,10 +71,23 @@ def is_neutral_site(row: pd.Series) -> bool:
     """Whether the match was played at a neutral venue."""
     if row["stage_category"] == "final":
         return True
-    # 2020-21: all knockout matches were single-leg in Lisbon (final in Porto).
-    if row["season"] == "2020-21" and row["stage_category"] in KNOCKOUT_CATEGORIES:
-        return True
-    return False
+    if row["season"] == "2019-20":
+        return row["stage_category"] in {"quarterfinal", "semifinal"}
+    return (row["season"] == "2020-21"
+            and row["stage_category"] in KNOCKOUT_CATEGORIES
+            and (row["home_club"], row["away_club"]) in RELOCATED_2020_21)
+
+
+def check_chronology(df: pd.DataFrame) -> None:
+    """Fail loudly if dates contradict the calendar; bad dates leak results."""
+    start = pd.to_datetime(df["season"].str[:4] + "-09-01")
+    if ((df["date"] < start) | (df["date"] >= start + pd.DateOffset(years=1))).any():
+        raise ValueError("Match date outside its season (Sep-Aug)")
+    knockout = df["stage_category"].isin(KNOCKOUT_CATEGORIES)
+    last_group = df[~knockout].groupby("season")["date"].max()
+    first_knockout = df[knockout].groupby("season")["date"].min()
+    if (first_knockout <= last_group.reindex(first_knockout.index)).any():
+        raise ValueError("Knockout match dated before the group/league phase ended")
 
 
 def competition_format(stage_category_value: str, season: str) -> str:
@@ -100,6 +121,7 @@ def load_and_clean(matches_path: Path) -> tuple[pd.DataFrame, dict]:
         competition_format(sc, s) for sc, s in zip(df["stage_category"], df["season"])
     ]
     df["neutral_site"] = df.apply(is_neutral_site, axis=1)
+    check_chronology(df)
 
     # 3. Derived outcome ------------------------------------------------------
     # outcome already computed at parse time from regulation scores.
@@ -159,9 +181,11 @@ def write_quality_report(report: dict, path: Path) -> None:
         "- Regulation-time score is the modelling target; extra-time and",
         "  penalty-shootout scores are retained for analysis but excluded from",
         "  the outcome label.",
-        "- 2019-20 stops at the round of 16 (COVID-19); no later matches exist.",
-        "- The 2020-21 knockout stage was single-leg in Lisbon (final in Porto);",
-        "  those matches are flagged `neutral_site`.",
+        "- 2019-20 has 119 matches because its quarterfinals and semifinals were",
+        "  single-leg ties in Lisbon in August 2020; all are flagged `neutral_site`.",
+        "- Seven relocated 2020-21 knockout legs (Budapest, Bucharest, Seville)",
+        "  are flagged `neutral_site`; the other 2020-21 ties were home/away.",
+        "- Dates are checked: inside the season, knockouts after the group phase.",
         "- The final of every season is flagged `neutral_site`.",
         "- Team names are canonicalised via an explicit alias table",
         "  (`src/ucl_predictor/data/teams.py`); unknown names raise errors.",

@@ -20,6 +20,7 @@ from sklearn.metrics import (
 )
 
 CLASS_NAMES = ["home", "draw", "away"]
+PROBS = ["p_home", "p_draw", "p_away"]
 
 
 def _clip(p: np.ndarray) -> np.ndarray:
@@ -97,3 +98,18 @@ def confusion_df(y_true: np.ndarray, y_pred: np.ndarray) -> pd.DataFrame:
     cm = confusion_matrix(y_true, y_pred, labels=[0, 1, 2])
     return pd.DataFrame(cm, index=[f"true_{c}" for c in CLASS_NAMES],
                         columns=[f"pred_{c}" for c in CLASS_NAMES])
+
+
+def match_log_loss(y_true: np.ndarray, y_prob: np.ndarray) -> np.ndarray:
+    """Per-match log-loss; its mean is the usual log-loss."""
+    return -np.log(_clip(y_prob)[np.arange(len(y_true)), y_true])
+
+
+def classwise_ece(y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 10) -> float:
+    """Mean over the three classes of the binary ECE of that class's probability."""
+    bins = np.clip((y_prob * n_bins).astype(int), 0, n_bins - 1)
+    total = 0.0
+    for k in range(3):
+        gap = (y_true == k) - y_prob[:, k]
+        total += np.abs(np.bincount(bins[:, k], weights=gap, minlength=n_bins)).sum()
+    return float(total / (3 * len(y_true)))

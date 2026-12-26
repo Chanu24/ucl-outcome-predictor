@@ -13,16 +13,25 @@ Recent form   : last-5 and last-10 points/game, goals for/against, clean
                 sheets, goal difference
 Match context : rest days per club, neutral_site, stage category, season,
                 competition format era, head-to-head record (last 5 meetings)
+Domestic      : xelo_* (one Elo table over UCL and domestic matches),
+                adj_form_10 (mean score minus Elo expectation, i.e. form
+                adjusted for opponent and venue), domestic points and goal
+                difference, days since the last match in any competition
 """
 
 from __future__ import annotations
 
+from collections import defaultdict, deque
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-from ucl_predictor.models.elo import compute_elo_before
+from ucl_predictor.models.elo import INITIAL_RATING, EloState, compute_elo_before
 
 FORM_WINDOWS = (5, 10)
+DOMESTIC_WINDOW = 10
+MAX_REST = 30  # days; a longer break carries no further information
 H2H_WINDOW = 5
 
 STAGE_CATEGORIES = [
@@ -69,7 +78,7 @@ def _form_features(stats: dict, window: int, prefix: str) -> dict:
     }
 
 
-def build_features(matches: pd.DataFrame) -> pd.DataFrame:
+def build_features(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd.DataFrame:
     """Build the leakage-safe feature matrix.
 
     Parameters
@@ -77,6 +86,7 @@ def build_features(matches: pd.DataFrame) -> pd.DataFrame:
     matches : cleaned matches DataFrame (see data/process.py), containing at
         minimum date, home_club, away_club, reg_home, reg_away, outcome,
         stage_category, neutral_site, season.
+    domestic : league results from data/domestic.py.
 
     Returns
     -------
@@ -164,22 +174,95 @@ def build_features(matches: pd.DataFrame) -> pd.DataFrame:
     # Keep row alignment with the caller's frame via match order.
     features.insert(0, "match_id", df["match_id"].values)
     features.insert(1, "date", df["date"].values)
-    return features
+    return pd.concat([features, build_domestic_features(df, domestic)], axis=1)
+
+
+def build_domestic_features(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd.DataFrame:
+    """Features from one Elo table and match log shared by UCL and domestic games.
+
+    Dates are processed in order and every fixture on a date is read before any
+    result of that date is applied, so a feature only uses strictly earlier days.
+    """
+    cols = ["date", "home_club", "away_club", "reg_home", "reg_away"]
+    ucl = matches[cols + ["neutral_site"]].assign(row=range(len(matches)), league=None)
+    events = pd.concat([ucl, domestic[cols + ["league"]].assign(neutral_site=False, row=-1)],
+                       ignore_index=True)
+    elo = EloState()
+    last_seen: dict[str, dict[str, pd.Timestamp]] = {}  # league -> club -> last match
+    log = defaultdict(lambda: {"over": deque(maxlen=DOMESTIC_WINDOW),
+                               "pts": deque(maxlen=DOMESTIC_WINDOW),
+                               "gd": deque(maxlen=DOMESTIC_WINDOW), "date": None})
+    out: list[dict] = [{}] * len(matches)
+
+    for date, day in events.groupby("date", sort=True):
+        for m in day[day["row"] >= 0].itertuples(index=False):
+            feat = {}
+            for side, club in (("home", m.home_club), ("away", m.away_club)):
+                s = log[club]
+                covered = len(s["pts"]) > 0
+                feat |= {
+                    f"xelo_{side}": elo.rating(club),
+                    f"{side}_adj_form_10": np.mean(s["over"]) if s["over"] else np.nan,
+                    f"{side}_dom_ppg_10": np.mean(s["pts"]) if covered else np.nan,
+                    f"{side}_dom_gd_10": np.mean(s["gd"]) if covered else np.nan,
+                    f"{side}_dom_covered": int(covered),
+                    f"{side}_rest_all": min((date - s["date"]).days, MAX_REST) if covered else np.nan,
+                }
+            feat["xelo_diff"] = feat["xelo_home"] - feat["xelo_away"]
+            out[m.row] = feat
+
+        for m in day.itertuples(index=False):
+            clubs = (m.home_club, m.away_club)
+            if m.row < 0:
+                seen = last_seen.setdefault(m.league, {})
+                for club in clubs:
+                    if club not in elo.ratings:
+                        elo.ratings[club] = _newcomer_rating(elo, seen, date)
+                    seen[club] = date
+            over = elo.update(*clubs, m.reg_home, m.reg_away, m.neutral_site)
+            gd = m.reg_home - m.reg_away
+            for club, sign in zip(clubs, (1, -1)):
+                s = log[club]
+                s["over"].append(sign * over)
+                s["date"] = date
+                if m.row < 0:
+                    s["pts"].append(3 if sign * gd > 0 else int(gd == 0))
+                    s["gd"].append(sign * gd)
+    return pd.DataFrame(out, index=matches.index)
+
+
+def _newcomer_rating(elo: EloState, seen: dict[str, pd.Timestamp], date: pd.Timestamp) -> float:
+    """Start a promoted club level with the three weakest clubs of the last year.
+
+    In a league's first weeks nobody has a history, so everyone starts at 1500.
+    """
+    if not seen or date - min(seen.values()) < pd.Timedelta(days=60):
+        return INITIAL_RATING
+    current = [elo.rating(c) for c, d in seen.items() if date - d < pd.Timedelta(days=365)]
+    return float(np.mean(sorted(current)[:3])) if current else INITIAL_RATING
+
+
+# The complete list of permitted model inputs. A column that is not named here
+# can never reach a model, whatever else is merged into the frame.
+BASE_FEATURES = [
+    "elo_home", "elo_away", "elo_diff", "home_matches_played", "away_matches_played",
+    "home_win_pct_career", "away_win_pct_career", "home_rest_days", "away_rest_days",
+    "neutral_site", "season_start_year", "is_swiss_era",
+    *[f"{side}_{stat}_{w}" for w in FORM_WINDOWS for side in ("home", "away")
+      for stat in ("ppg", "gf_avg", "ga_avg", "win_pct", "clean_pct")],
+    "h2h_home_wins", "h2h_away_wins", "h2h_draws", "h2h_meetings",
+    *[f"stage_{c}" for c in STAGE_CATEGORIES],
+]
+DOMESTIC_FEATURES = [
+    "xelo_home", "xelo_away", "xelo_diff",
+    *[f"{side}_{stat}" for side in ("home", "away")
+      for stat in ("adj_form_10", "dom_ppg_10", "dom_gd_10", "dom_covered", "rest_all")],
+]
 
 
 def feature_columns(df: pd.DataFrame) -> list[str]:
-    """All model input columns (identifiers and targets excluded).
-
-    Explicit allowlist: excludes match_id, date, outcome, regulation scores,
-    season, stage_category. Only feature columns are returned.
-    """
-    EXCLUDED = {
-        "match_id", "date",
-        "outcome",  # target
-        "reg_home", "reg_away",  # regulation scores (post-match info)
-        "season", "stage_category",  # metadata, not predictive features
-    }
-    return [c for c in df.columns if c not in EXCLUDED]
+    """Allowlisted model inputs present in ``df``."""
+    return [c for c in BASE_FEATURES + DOMESTIC_FEATURES if c in df.columns]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -202,7 +285,9 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     matches = pd.read_parquet(in_path)
-    feats = build_features(matches)
+    domestic = pd.read_parquet(util.project_path(
+        cfg["paths"]["processed_dir"], "domestic.parquet"))
+    feats = build_features(matches, domestic)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     feats.to_parquet(out_path, index=False)
     print(f"Features: {feats.shape} -> {out_path}")

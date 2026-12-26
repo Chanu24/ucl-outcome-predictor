@@ -14,7 +14,7 @@ data:
 
 evaluation:
   # Chronological split; adjust only when justified by verified coverage.
-  train_end_season: "2023-24"
+  walkforward_first_season: "2016-17"
   val_season: "2024-25"
   test_season: "2025-26"
   random_seed: 42

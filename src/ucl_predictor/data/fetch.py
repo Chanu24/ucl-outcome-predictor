@@ -26,7 +26,9 @@ import requests
 from ucl_predictor import util
 
 REPO_API = "https://api.github.com/repos/openfootball/champions-league/contents"
-RAW_BASE = "https://raw.githubusercontent.com/openfootball/champions-league/master"
+# Pinned so a rebuild years from now yields the same bytes; bump deliberately.
+COMMIT = "abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef"
+RAW_BASE = f"https://raw.githubusercontent.com/openfootball/champions-league/{COMMIT}"
 USER_AGENT = "ucl-outcome-predictor/0.1 (academic research)"
 REQUEST_DELAY_S = 0.5
 
@@ -54,6 +56,7 @@ def list_season_files(season: str) -> list[str]:
     resp = requests.get(
         f"{REPO_API}/{season}",
         headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"},
+        params={"ref": COMMIT},
         timeout=60,
     )
     if resp.status_code == 404:
@@ -67,7 +70,7 @@ def available_seasons() -> list[str]:
     resp = requests.get(
         REPO_API,
         headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"},
-        params={"per_page": 100},
+        params={"ref": COMMIT},
         timeout=60,
     )
     resp.raise_for_status()
@@ -114,7 +117,6 @@ def download_file(cfg: dict, season: str, filename: str, *, force: bool = False)
         "url": url,
         "season": season,
         "file": filename,
-        "path": str(dest),
         "sha256": hashlib.sha256(content).hexdigest(),
         "bytes": len(content),
         "fetched_at": util.utc_now_iso(),

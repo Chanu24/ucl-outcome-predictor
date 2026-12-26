@@ -33,7 +33,9 @@ from ucl_predictor import util
 
 # Date headers appear either as "Tue Sep 17 2024" (year included, typically at
 # season start and year boundaries) or "Wed Sep 18" (year omitted). The omitted
-# year is inferred from the season: Aug-Dec -> start year, Jan-Jul -> end year.
+# year is inferred from the season: Sep-Dec -> start year, Jan-Aug -> end year.
+# August is the END year because cl.txt never starts before September, while the
+# 2019-20 knockouts finished in August 2020.
 DATE_HEADER_RE = re.compile(
     r"^\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Z][a-z]{2})\s+(\d{1,2})(?:\s+(\d{4}))?\s*$"
 )
@@ -230,7 +232,7 @@ def parse_season_file(path: Path) -> tuple[pd.DataFrame, list[str]]:
             if dm.group(3):
                 year = int(dm.group(3))
             else:
-                year = start_year if mon >= 8 else end_year
+                year = start_year if mon >= 9 else end_year
             current_date = f"{year:04d}-{mon:02d}-{day:02d}"
             continue
         sm = STAGE_HEADER_RE.match(line)

@@ -1,0 +1,13 @@
+model,removed,n_features,log_loss_increase,ci_low,ci_high
+poisson_dom,ucl_elo,1,0.001908,-0.002205,0.005896
+poisson_dom,cross_elo,1,0.001644,-0.005122,0.008612
+poisson_dom,ucl_form,12,-0.004244,-0.013456,0.004902
+poisson_dom,domestic_form,6,0.001686,-0.004431,0.007682
+poisson_dom,adjusted_form,2,-0.000975,-0.004554,0.002427
+poisson_dom,context,1,0.004337,-0.000463,0.011906
+random_forest_dom,ucl_elo,3,0.003993,-0.003176,0.009951
+random_forest_dom,cross_elo,3,0.004735,-0.003064,0.011941
+random_forest_dom,ucl_form,22,0.005865,-0.002373,0.015265
+random_forest_dom,domestic_form,6,0.001956,-0.003005,0.006580
+random_forest_dom,adjusted_form,2,0.000682,-0.003350,0.004457
+random_forest_dom,context,20,0.003316,-0.002819,0.009315

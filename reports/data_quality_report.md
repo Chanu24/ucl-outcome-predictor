@@ -5,7 +5,7 @@
 - Unique clubs (canonical): 108
 - Matches going to extra time: 24
 - Matches decided on penalties: 12
-- Neutral-site matches: 43
+- Neutral-site matches: 28
 - Duplicate fixtures (date+teams): 0
 
 ## Outcome distribution (0=home, 1=draw, 2=away)
@@ -39,9 +39,11 @@
 - Regulation-time score is the modelling target; extra-time and
   penalty-shootout scores are retained for analysis but excluded from
   the outcome label.
-- 2019-20 stops at the round of 16 (COVID-19); no later matches exist.
-- The 2020-21 knockout stage was single-leg in Lisbon (final in Porto);
-  those matches are flagged `neutral_site`.
+- 2019-20 has 119 matches because its quarterfinals and semifinals were
+  single-leg ties in Lisbon in August 2020; all are flagged `neutral_site`.
+- Seven relocated 2020-21 knockout legs (Budapest, Bucharest, Seville)
+  are flagged `neutral_site`; the other 2020-21 ties were home/away.
+- Dates are checked: inside the season, knockouts after the group phase.
 - The final of every season is flagged `neutral_site`.
 - Team names are canonicalised via an explicit alias table
   (`src/ucl_predictor/data/teams.py`); unknown names raise errors.

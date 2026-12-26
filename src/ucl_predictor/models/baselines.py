@@ -18,10 +18,6 @@ import pandas as pd
 from ucl_predictor.models.elo import DEFAULT_HOME_ADVANTAGE, elo_probabilities
 
 
-def outcome_to_idx(outcome: int) -> int:
-    return int(outcome)
-
-
 class FrequencyModel:
     """Empirical outcome frequencies, overall or per stage category."""
 
@@ -31,7 +27,7 @@ class FrequencyModel:
         self.global_freq = None
         self.stage_freq = None
 
-    def fit(self, y: np.ndarray, stages: pd.Series | None = None) -> "FrequencyModel":
+    def fit(self, y: np.ndarray, stages: pd.Series | None = None) -> FrequencyModel:
         y = np.asarray(y)
         counts = np.bincount(y, minlength=3).astype(float) + self.smoothing
         self.global_freq = counts / counts.sum()
@@ -63,9 +59,10 @@ class EloModel:
     def __init__(self, home_advantage: float = DEFAULT_HOME_ADVANTAGE):
         self.home_advantage = home_advantage
 
-    def fit(self, *args, **kwargs) -> "EloModel":
+    def fit(self, *args, **kwargs) -> EloModel:
         return self
 
-    def predict_proba(self, elo_diff: np.ndarray) -> np.ndarray:
-        probs = [elo_probabilities(d, self.home_advantage) for d in elo_diff]
+    def predict_proba(self, elo_diff: np.ndarray, neutral: np.ndarray) -> np.ndarray:
+        probs = [elo_probabilities(d, 0.0 if n else self.home_advantage)
+                 for d, n in zip(elo_diff, neutral)]
         return np.array(probs)

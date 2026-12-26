@@ -1,9 +1,8 @@
 """Tests for the Football.TXT parser."""
 
-import pandas as pd
 import pytest
 
-from ucl_predictor.data.parse import parse_match_line, parse_season_file
+from ucl_predictor.data.parse import parse_match_line
 from ucl_predictor.data.process import load_and_clean, stage_category
 
 
