@@ -1,114 +1,89 @@
-# Graduate Interview Preparation Guide
+# Interview preparation
 
-Companion to the technical report. For every milestone: what was built, why,
-the math, design decisions, limitations, likely interview questions, and small
-exercises you can do alone. **Be honest about AI assistance** — describe what
-the tool generated and what you verified/changed; interviewers probe for
-understanding, not authorship.
+Questions an interviewer could ask, with short answers to understand and then put in
+your own words. **Do not claim work you did not do.** AI agents wrote
+most of this code; say so, and be ready to explain and defend it.
 
-## M1–M2: Data pipeline
+## Before any interview
 
-**What:** Fetch + parse + clean openfootball `cl.txt` files into 1,997 matches.
+Do these yourself. They turn "the AI did it" into "I understand and checked it".
 
-**Why:** football-data.co.uk UCL CSVs are gone (404) and ClubElo's API is
-deprecated; openfootball is CC0 and exactly covers 2011-12 → 2025-26.
+1. Run the pipeline and tests from a fresh clone.
+2. Pick five matches with extra time and check their 90-minute scores against
+   UEFA's match pages.
+3. Check the seven relocated 2020-21 matches in `data/process.py` against a source.
+4. Derive the Elo update and the four Dixon-Coles factors on paper.
+5. Recompute one number in the report from `reports/metrics/` in your own code.
+6. Change one modelling choice, predict what will happen, then test it on the
+   walk-forward folds.
+7. Fill in "The author" in `AI_CONTRIBUTIONS.md`.
 
-**Math/concepts:** none heavy — but the *format decoding* is the interesting
-part: `a.e.t.`/`pen.` notation encodes four scores (after-ET, end-of-regulation,
-half-time, penalties). I verified the interpretation against UEFA match
-reports (e.g., Arsenal–Porto 2024: pens 4-2, 1-0 AET, reg 1-0, HT 1-0).
+## The project in one minute
 
-**Design decisions:**
-- Explicit team-alias table instead of fuzzy matching — "AC Sparta Praha" and
-  "SK Slavia Praha" are different clubs; fuzzy matching would merge them.
-- Neutral-site flags derived (finals + 2020-21 Lisbon knockout) because
-  `cl.txt` has no venue field.
-- Manifest with SHA-256 per file for reproducibility.
+I asked whether machine learning or extra league data improves probability forecasts
+for Champions League matches. A Poisson goal model did as well as random forests
+and XGBoost. League data helped over nine development seasons but not on the
+test season, so I report the gain as unconfirmed.
 
-**Interview questions:**
-- *"How do you know your parser's score interpretation is right?"* → I
-  hand-verified against UEFA/BBC match reports for ET/penalty fixtures.
-- *"What would you do if two data sources disagreed?"* → keep both, document
-  discrepancy, prefer the source with better provenance; cross-validate.
-- *"How does the 2024 format change affect your dataset?"* → stage
-  categories normalized; league phase has 8 matchdays × 36 teams vs
-  6 group games × 32; features like "matchday" are stage-relative.
+## Method
 
-**Exercises:**
-1. Parse `clq.txt` (qualifiers) with the same parser — what breaks?
-2. Write a test asserting every `went_to_aet` match has `reg != ft` OR
-   aggregate-level ET (research which matches went to ET on aggregate).
+**Why log-loss and not accuracy?** Accuracy only looks at the likeliest class.
+Log-loss scores the whole probability and is strictly proper, so the best expected score
+comes from reporting what you believe.
 
-## M5: Feature engineering
+**Why not random cross-validation?** It would train on later matches to predict
+earlier ones. Walk-forward folds imitate real use.
 
-**What:** 43 pre-match features: Elo, career %, 5/10-match form, rest days,
-H2H, stage one-hots.
+**How do you prevent leakage?** Features are read before results are applied, date
+by date. Inputs come from an allowlist. Tests alter later and same-day results and
+check that features do not move.
 
-**Why:** only results data is available, so features must be derivable from
-match history alone — this also guarantees leakage safety.
+**Was there ever a leak?** Yes. Matches from August 2020 were dated August 2019. The
+leakage tests passed, because they checked order within the data as dated, and the
+dates themselves were wrong. The fix was a check against the competition calendar.
+Correcting it, along with the venue flags, slightly improved the scores.
 
-**Math:** Elo expected score `E = 1/(1+10^{-Δ/400})`, update `R' = R + K(S-E)`
-with goal-diff multiplier `g(GD) = 1 + min(|GD|,3)·0.15` (ClubElo-style).
+**What does the Dixon-Coles term do?** It shifts probability among 0-0, 1-0, 0-1 and 1-1.
+The changes sum to zero, so nothing needs renormalising. Here rho is about -0.05,
+which makes 0-0 and 1-1 slightly more likely.
 
-**Design decisions:**
-- Features look strictly backward: state updated *after* recording each
-  fixture's features.
-- `tests/test_features.py` proves truncation invariance — features for the
-  first N matches are identical whether or not later matches exist.
+**Why a paired block bootstrap?** Both models face the same matches, so
+differencing removes shared difficulty. Blocks allow for dependence between
+nearby matches.
 
-**Interview questions:**
-- *"How do you prevent leakage?"* → chronological ordering, pre-match state,
-  automated invariance tests, imputation fit per-fold.
-- *"Why is rest_days sometimes NaN?"* → first UCL appearance; imputed by
-  median inside each training fold.
-- *"What feature would you add with better data?"* → xG rolling averages,
-  injuries/lineup strength, travel distance, referee strictness.
+## Results
 
-**Exercises:**
-1. Add "days since last match" as a *ratio* to club's season average.
-2. Implement opponent-adjusted form: weight recent results by opponent Elo.
+**Your chosen model lost to its simpler version on the test set. Why keep it?**
+The selection rule was fixed beforehand. Switching after seeing the test
+result would turn the test set into a tuning set. The difference is also well within noise.
 
-## M6–M7: Models & evaluation
+**So does league data help?** Unknown. Nine seasons say yes and one says no, with
+an interval that covers both. The standard error on 189 matches is about as large
+as the expected effect.
 
-**What:** 7 models compared; Poisson+Dixon-Coles won walk-forward log-loss
-(0.944); test-season accuracy 0.582.
+**Is the test set clean?** No. Version 1 was scored on it several times. The
+first clean test is 2026-27.
 
-**Math:** see `docs/models.md` — Poisson GLMs via IRLS, Dixon-Coles τ
-correction with ρ fit by 1-D ML, Elo logistic expectation.
+**Why did XGBoost not win?** The signal is mostly team strength, which one Elo
+difference captures. There are at most about 1,600 training matches in
+development, and hyperparameters were not tuned.
 
-**Design decisions:**
-- Walk-forward expanding windows (9 folds) instead of random CV — football
-  data is non-stationary.
-- Test season touched exactly once.
-- XGBoost kept despite worse log-loss — honest negative result; likely
-  overconfident probabilities without calibration.
+**Why does it never predict a draw?** The likeliest class is rarely a draw when teams score
+three goals a match. Equal Poisson teams favour a draw only below 0.88 goals each. The draw
+probabilities still carry information (AUC 0.60).
 
-**Interview questions:**
-- *"Why did XGBoost lose to Poisson?"* → small data (~2k rows), class
-  imbalance, trees produce overconfident probabilities; Poisson's
-  structural goal model regularizes better. Calibration (isotonic on val)
-  might close the gap.
-- *"Draws are never predicted — is the model useless?"* → no: it assigns
-  ~20-27% draw probability; argmax just favors decisive outcomes. Proper
-  scoring (log-loss/Brier) rewards calibrated draws.
-- *"What metric matters most for a betting/forecast product?"* → log-loss
-  and calibration (ECE), not accuracy — accuracy ignores confidence.
+**Why did calibration not help?** The models were already close to calibrated,
+and a few hundred matches make a noisy calibration set.
 
-**Exercises:**
-1. Fit isotonic regression on validation predictions and re-score test
-   log-loss — does ECE improve?
-2. Add a two-stage model: P(decisive) then P(home|decisive).
+**SHAP says Elo matters most, but ablation says removing it costs nothing. Which is
+right?** Both. The model uses Elo heavily, but other features carry the same
+information and take over when it is removed.
 
-## Remaining milestones
+## Harder questions
 
-- **M8 dashboard** — Streamlit; predictions reuse the same feature pipeline.
-- **M9 CI** — GitHub Actions runs fetch→parse→process→features→pytest on
-  Ubuntu + Windows.
-- **M10 report** — `reports/technical-report.md` with verified citations.
-
-## Standing advice
-
-- Never claim a metric you didn't compute; keep `reports/metrics/*.csv`.
-- When asked "what would you do with more data?" have a concrete answer:
-  odds closing lines as benchmark, xG feeds, lineup/injury data.
-- Be ready to derive the Elo update and Poisson likelihood on a whiteboard.
+- How would you put leagues of different strength on one Elo scale?
+- What would change if you fitted rho jointly with the regressions?
+- Is a 30-match block long enough? How would you decide?
+- How would you test the forecasts against betting odds?
+- What does the bootstrap interval leave out?
+- Coverage of league data grew over time. How does that confound the result?

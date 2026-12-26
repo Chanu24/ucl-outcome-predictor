@@ -1,201 +1,246 @@
-# Technical Report — UEFA Champions League Outcome Predictor
+# Forecasting Champions League results: do machine learning and league data help?
 
-**Author:** Chanujan Sharvananthan
-**Repository:** `ucl-outcome-predictor`
-**Date:** December 2026
+**Chanujan Sharvananthan** · December 2026 · version 2
 
----
+Written with AI coding agents; see [AI_CONTRIBUTIONS.md](../AI_CONTRIBUTIONS.md).
 
-## 1. Abstract
+## Abstract
 
-We build and evaluate a reproducible machine-learning pipeline that predicts
-the regulation-time result (home win / draw / away win) of UEFA Champions
-League fixtures from 1,997 historical matches spanning the 2011-12 to
-2025-26 seasons. Features are restricted to information available before
-kickoff — Elo ratings, rolling form, rest days, head-to-head and competition
-context — and leakage is controlled by construction and by automated
-invariance tests. Seven model families are compared under chronological
-walk-forward validation; a Poisson goal model with a Dixon-Coles low-score
-correction achieves the best held-out log-loss (0.935) and accuracy (0.582)
-on the untouched 2025-26 season, narrowly ahead of the Elo baseline
-(0.964 / 0.568 walk-forward). The results confirm that simple, well-calibrated
-statistical models are competitive with gradient-boosted trees on this
-dataset size, and that draw prediction remains the dominant source of error.
+We forecast the 90-minute result of UEFA Champions League matches from public
+results and ask two questions. Do machine learning models give better
+probabilities than structured statistical models? Do domestic league results help?
+Using 1,997 Champions League and 30,658 league matches, we compare 13 models over
+nine expanding-window seasons (1,183 forecasts) with paired block-bootstrap
+intervals. A Poisson-Dixon-Coles model with domestic features has the lowest
+log-loss (0.916), but it cannot be distinguished from a random forest or XGBoost
+with the same data, or from a logistic regression on a single cross-competition
+Elo difference. In development, domestic data lowered log-loss for the
+Poisson model by 0.025 (95% interval 0.007 to 0.044). On the 2025-26 season the sign
+reversed (0.015 worse, interval -0.036 to +0.049), so the benefit remains
+unconfirmed. Recalibration did not help. We also correct a claim that Poisson
+models cannot favour draws.
 
-## 2. Introduction
+## 1. Introduction
 
-Forecasting football match outcomes is a canonical applied-ML problem: the
-target is a three-class categorical variable, the signal is noisy, and the
-data arrive as a time series in which naive random splits leak future
-information. The Champions League is a particularly interesting domain —
-it combines extreme team-strength heterogeneity, two-legged knockout ties,
-a 2024 format change from groups to a Swiss league phase, and a COVID
-season (2019-20) truncated at the round of 16.
+A football forecast is most useful as a probability, so we judge models by
+proper scoring rules, not by accuracy. The Champions League makes this hard: there
+are few matches per season, clubs meet from leagues of different strength, and the
+format changed in 2024.
 
-This project asks whether machine-learning models that incorporate historical
-team strength and recent performance can produce *better-calibrated*
-predictions than traditional statistical approaches — where calibration, not
-raw accuracy, is the operative word.
+**Primary question.** Do features from domestic league results lower log-loss for
+the selected model?
 
-## 3. Research question
+**Secondary question.** Do flexible learners give better probabilities than
+Elo and Poisson models on the same information?
 
-> Can machine learning models incorporating historical team strength and
-> recent performance produce better-calibrated UEFA Champions League match
-> predictions than traditional statistical approaches?
+## 2. Related work
 
-Sub-questions investigated empirically:
+Maher (1982) modelled scores with independent Poisson variables whose means depend
+on attack and defence strengths. Dixon and Coles (1997) corrected low scores and
+weighted recent matches more. Karlis and Ntzoufras (2003) used a bivariate Poisson
+model to allow correlated scores. Hvattum and Arntzen (2010) used Elo rating
+differences as covariates in ordered logit models. On calibration,
+Niculescu-Mizil and Caruana (2005) compared the predicted probabilities of
+supervised learners before and after Platt and isotonic calibration, and Zadrozny and
+Elkan (2002) extended such methods to several classes.
 
-1. Does a structured goal-based model (Poisson + Dixon-Coles) beat
-   discriminative classifiers on proper scoring rules?
-2. How much predictive value do rolling form features add beyond Elo?
-3. Where does every model fail — draws, mismatches, new-era fixtures?
+## 3. Data
 
-## 4. Related work
+The data come from two public-domain openfootball repositories, pinned to
+commits. The target is the result after 90 minutes; extra time and shootouts are
+excluded. Home wins make up 47.6% of matches, draws 20.5% and away wins 31.9%.
 
-- **Maher (1982)** modelled football scores as independent Poisson variables
-  and noted the under-prediction of low scores and draws.
-- **Dixon & Coles (1997)** introduced the τ-correction for the four lowest
-  scorelines, estimated by maximum likelihood — the adjustment we implement.
-- **Hvattum & Arntzen (2010)** showed Elo ratings are strong predictors of
-  football results, typically outperforming more complex classifiers on
-  small datasets — consistent with our Elo baseline results.
-- **Chen & Guestrin (2016)** (XGBoost) and **Breiman (2001)** (Random
-  Forests) provide the gradient-boosted and bagged tree baselines.
-- **Niculescu-Mizil & Caruana (2005)** document that boosted trees tend to be
-  overconfident and benefit from calibration — relevant to our XGBoost
-  log-loss result.
+League data cover England, Germany, Spain, Italy, France, the Netherlands and Portugal
+from the first season for which every later season is complete. They describe 24% of club appearances in
+2011-12 and 75% in 2025-26. Details and checks: [data-sources.md](../docs/data-sources.md).
 
-## 5. Dataset and preprocessing
+## 4. Method
 
-**Source:** `openfootball/champions-league` (GitHub, CC0 1.0), files `cl.txt`
-per season. Alternatives were investigated and rejected: football-data.co.uk
-no longer publishes UCL CSVs; the ClubElo CSV API is deprecated; Kaggle/HF
-mirrors add no provenance. Full details: `docs/data-sources.md`.
+**Features.** All 56 are computed from earlier matches. The 43 base features
+use Champions League results only: Elo, form over 5 and 10 matches, career record,
+rest, head-to-head and stage. The 13 domestic features are a single Elo table over
+all competitions, form relative to Elo expectation, league points and goal
+difference over 10 matches, and rest since any match.
 
-**Coverage:** 1,997 matches, 108 canonical clubs, 15 seasons
-(2011-12 → 2025-26). The 2025-26 season is complete (final 2026-05-30);
-the 2026-27 season is not yet published upstream.
+**Models.** Class frequencies; closed-form Elo; logistic regression on one Elo
+difference; logistic regression, Poisson-Dixon-Coles, random forest and XGBoost, each
+with and without domestic features. Derivations: [models.md](../docs/models.md).
 
-**Preprocessing** (`src/ucl_predictor/data/`):
+**Evaluation.** Each season from 2016-17 to 2024-25 is predicted by models
+trained on all earlier seasons. The model with the lowest mean log-loss is
+selected. Apart from the number of XGBoost trees, no hyperparameter was tuned.
+Differences use a paired moving-block bootstrap (Künsch, 1989).
 
-- Football.TXT parser recovers regulation scores from `a.e.t.`/`pen.`
-  annotations; interpretation verified against UEFA match reports.
-- Date headers without years are resolved via season bounds.
-- Team names canonicalised through an explicit alias table (136 observed
-  spellings → 108 clubs); fuzzy matching was rejected to avoid merging
-  distinct clubs (e.g., Sparta Praha vs Slavia Praha).
-- Stage categories normalised across the 2024 format change and the 2020-21
-  `Gruppe` header typo.
-- Neutral-site flags: every final + all 2020-21 knockout matches (single-leg
-  Lisbon tournament; final in Porto).
-- No rows dropped; no fabricated values. Data-quality report:
-  `reports/data_quality_report.md`.
+**Protocol.** The comparisons were [written down and committed](../docs/protocol.md)
+before version 2 was scored on 2025-26. That season is not a pristine test set, because
+version 1 had already been scored on it several times.
 
-**Target:** `Y ∈ {0,1,2}` = home win / draw / away win at regulation time.
-Empirical distribution: 47.6% / 20.5% / 31.9%.
+**Leakage control.** Only columns on an explicit allowlist can reach a model.
+Tests check that features do not change when later or same-day results are altered,
+that features served by the dashboard match the training table, and that
+dates agree with the competition calendar.
 
-## 6. Mathematical methodology
+## 5. Results
 
-Full derivations in `docs/models.md`. Summary:
+### 5.1 Walk-forward comparison
 
-- **Elo (from scratch):** `E_i = 1/(1+10^{-Δ/400)}`, update
-  `R' = R + K·g(GD)·(S−E)` with `K=20`, home edge 65 points,
-  `g(GD)=1+min(|GD|,3)·0.15`.
-- **Poisson + Dixon-Coles:** independent Poisson goals with log-linear λ on
-  team-strength features; τ-correction on cells (0,0),(0,1),(1,0),(1,1) with
-  ρ fit by 1-D maximum likelihood per fold.
-- **Multinomial logistic regression:** softmax over linear scores.
-- **Random Forest / XGBoost:** standard implementations, histogram/gradient
-  boosting respectively.
+![Model comparison](figures/fig1_model_comparison.png)
 
-## 7. Experimental design
-
-- **Splits (chronological only):** train ≤ 2023-24, validation 2024-25,
-  held-out test 2025-26.
-- **Model selection:** 9-fold expanding-window walk-forward backtest over
-  2016-17 → 2024-25; selection by mean log-loss.
-- **Metrics:** accuracy, balanced accuracy, macro P/R/F1, log-loss,
-  multiclass Brier, ECE, confusion matrices, per-stage breakdowns.
-- **Leakage control:** features use only prior matches; automated tests
-  (`tests/test_features.py`) prove truncation invariance; imputers/scalers
-  are fit inside each fold; no odds columns exist in this dataset.
-- Reproducibility: fixed seeds, manifest-hashed raw data, CI pipeline.
-
-## 8. Results
-
-Walk-forward means (9 folds):
-
-| model | log-loss | accuracy | macro F1 | Brier |
+| Model | Log-loss | Brier | Accuracy | Macro F1 |
 |---|---|---|---|---|
-| **Poisson + DC** | **0.944** | **0.569** | 0.416 | **0.555** |
-| Random Forest | 0.963 | 0.550 | 0.451 | 0.570 |
-| Elo | 0.964 | 0.568 | 0.410 | 0.564 |
-| LogReg | 0.992 | 0.557 | 0.435 | 0.581 |
-| Frequency | 1.053 | 0.458 | 0.209 | 0.637 |
-| XGBoost | 1.140 | 0.520 | 0.427 | 0.647 |
+| Poisson-Dixon-Coles + domestic | **0.916** | **0.538** | 0.584 | 0.427 |
+| Cross-competition Elo logit | 0.923 | 0.541 | 0.585 | 0.427 |
+| Random forest + domestic | 0.925 | 0.544 | 0.585 | 0.436 |
+| XGBoost + domestic | 0.937 | 0.551 | 0.585 | 0.432 |
+| Poisson-Dixon-Coles | 0.940 | 0.552 | 0.576 | 0.421 |
+| Random forest | 0.946 | 0.559 | 0.564 | 0.424 |
+| Elo logit | 0.954 | 0.559 | 0.574 | 0.420 |
+| XGBoost | 0.957 | 0.565 | 0.556 | 0.406 |
+| Elo, closed form | 0.963 | 0.563 | 0.571 | 0.414 |
+| Logistic regression + domestic | 0.981 | 0.572 | 0.561 | 0.460 |
+| Logistic regression | 0.988 | 0.579 | 0.556 | 0.443 |
+| Class frequency | 1.053 | 0.637 | 0.458 | 0.209 |
+| Class frequency by stage | 1.057 | 0.640 | 0.459 | 0.216 |
 
-Held-out test (2025-26, Poisson+DC, refit ≤2024-25): accuracy **0.582**,
-log-loss **0.935**, Brier **0.551**, ECE **0.036**. Full tables:
-`reports/metrics/`.
+*Mean of nine seasons. The figure pools all matches, so its values differ slightly.*
 
-**Interpretation.** The structured Poisson model is best calibrated — its
-goal-based inductive bias regularizes effectively on ~1,800 training
-fixtures. XGBoost's poor log-loss despite mid-pack accuracy indicates
-overconfidence, consistent with Niculescu-Mizil & Caruana (2005). The Elo
-baseline is remarkably strong: rating dynamics alone nearly match the best
-ML model, echoing Hvattum & Arntzen (2010).
+### 5.2 Paired differences
 
-**Draws.** No model ever argmaxes the draw class (draw recall = 0 on test).
-Draw *probabilities* are nonetheless assigned (~0.25 mean for Poisson+DC).
-This is structural: decisive classes split probability mass. Reported
-honestly rather than tuned away.
+![Paired differences](figures/fig2_paired_differences.png)
 
-## 9. Discussion
+| Comparison (first minus second) | Walk-forward, n = 1,183 | Test 2025-26, n = 189 |
+|---|---|---|
+| **Poisson: with vs without domestic** | **-0.025 [-0.044, -0.007]** | **+0.015 [-0.036, +0.049]** |
+| Elo logit: cross-competition vs UCL-only | -0.033 [-0.059, -0.008] | +0.034 [-0.036, +0.070] |
+| Logistic regression: with vs without | -0.009 [-0.027, +0.011] | +0.022 [-0.021, +0.050] |
+| Random forest: with vs without | -0.021 [-0.032, -0.010] | +0.013 [-0.025, +0.042] |
+| XGBoost: with vs without | -0.021 [-0.036, -0.006] | +0.010 [-0.025, +0.036] |
+| Selected vs cross-competition Elo logit | -0.007 [-0.019, +0.006] | -0.041 [-0.051, -0.019] |
+| Selected vs random forest + domestic | -0.007 [-0.023, +0.011] | +0.005 [-0.021, +0.018] |
+| Selected vs XGBoost + domestic | -0.019 [-0.037, +0.003] | -0.007 [-0.023, +0.022] |
 
-- **Calibration > accuracy** for this task: the best model wins on log-loss
-  and Brier, not accuracy.
-- **Form features add modest value** beyond Elo (correlation analysis in
-  `notebooks/01_eda.ipynb`); most signal is team-strength level.
-- **Format change:** the 2024 Swiss phase increased fixtures/team; stage
-  one-hots absorb some of this, but era effects remain a limitation.
-- **Uncertainty sources:** squad turnover between seasons, injuries/lineups
-  (unobserved), motivation in dead rubbers, and single-match variance.
+*Log-loss; negative favours the first model. Blocks of 30 matches.* Blocks of 10 or 60 change
+one walk-forward conclusion: with blocks of 10 the interval against XGBoost just excludes zero.
 
-## 10. Limitations
+### 5.3 Test season
 
-1. Results-only data — no shots, xG, possession, or player availability for
-   the full window (documented; not silently imputed).
-2. No betting-odds benchmark for UCL (unlike domestic leagues on
-   football-data.co.uk); market-efficiency comparisons are impossible here.
-3. Elo warm-up begins 2011-12 — early-season ratings are prior-dominated.
-4. Neutral venues flagged but not distinguished by stadium.
-5. Draw argmax failure; calibration is pre-hoc, not isotonic/Platt-refit.
-6. Upstream data quality is trusted; spot checks found no errors, but the
-   corpus is community-maintained.
+The selected model scored 0.950 log-loss, 0.560 Brier and 0.561 accuracy on
+2025-26. Its version without domestic features scored 0.935. All five domestic
+variants did worse than their base versions, though no interval excludes zero.
 
-## 11. Future research
+**The primary hypothesis is therefore not confirmed.** Two points help interpret this:
 
-- Integrate football-data.co.uk domestic-league results for off-UCL form.
-- StatsBomb open-data xG/shots where coverage exists.
-- Dixon-Coles time-dependence or bivariate Poisson extensions.
-- Isotonic/Platt calibration fitted strictly on validation.
-- Qualification-progression task as a separate binary problem.
-- Live dashboard refresh once 2026-27 upstream data lands.
+- *Power.* The per-match difference has a standard deviation of 0.30, so 189
+  matches give a standard error of about 0.022. A true gain of 0.025 would often
+  be missed.
+- *Pattern (found afterwards, so only a hypothesis).* The largest losses came where a
+  strong club from a covered league met a club without league data: PSV against
+  Union Saint-Gilloise, Benfica against Qarabağ, Inter against Bodø/Glimt. The
+  shared Elo table probably overrates the former. A league-strength adjustment might fix this,
+  but it must be tested on 2026-27, not on this season.
 
-## 12. References
+![Log-loss by season](figures/fig6_by_season.png)
 
-1. Maher, M. J. (1982). Modelling association football scores. *Statistica
-   Neerlandica*, 36(2), 109–118.
-2. Dixon, M. J., & Coles, S. G. (1997). Modelling association football scores
-   and inefficiencies in the football betting market. *Journal of the Royal
-   Statistical Society: Series C*, 46(2), 265–280.
-3. Hvattum, L. M., & Arntzen, H. (2010). Using ELO ratings for match result
-   prediction in association football. *International Journal of Forecasting*,
-   26(3), 460–470.
-4. Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting
-   system. *KDD '16*, 785–794.
-5. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32.
-6. Niculescu-Mizil, A., & Caruana, R. (2005). Predicting good probabilities
-   with supervised learning. *ICML '05*, 625–632.
-7. openfootball. *champions-league* dataset, CC0 1.0.
-   https://github.com/openfootball/champions-league
+### 5.4 Calibration
+
+![Reliability](figures/fig3_reliability.png)
+
+The selected model's probabilities track observed frequencies closely
+(top-label ECE 0.037, classwise 0.038, on 2019-20 to 2024-25). Each season was then recalibrated using only
+earlier out-of-fold forecasts:
+
+| Model | None | Isotonic | Platt |
+|---|---|---|---|
+| Poisson-Dixon-Coles + domestic | **0.898** | 0.912 | 0.904 |
+| Random forest + domestic | **0.908** | 0.922 | 0.918 |
+| XGBoost + domestic | **0.910** | 0.929 | 0.925 |
+| Cross-competition Elo logit | **0.911** | 0.916 | 0.911 |
+| Logistic regression + domestic | 0.941 | 0.930 | 0.930 |
+| Elo, closed form | 0.943 | 0.949 | **0.934** |
+
+*Log-loss, n = 808.* No improvement has an interval that excludes zero. Four of
+the deteriorations do: isotonic for Poisson and XGBoost, Platt for random forest and XGBoost.
+With a few hundred matches to fit on, recalibration adds more noise than it removes.
+
+### 5.5 Draws
+
+![Draws](figures/fig4_draws.png)
+
+No forecast of the selected model has the draw as its likeliest result, so its draw recall is zero. This
+is not a structural limit of Poisson models: for two equal teams the draw is
+likeliest below 0.88 expected goals each ([derivation](../docs/models.md)).
+Matches here average three goals in total.
+
+The draw probabilities are informative but weak. They range up to 0.34, they rise with the
+observed rate across quintiles (11.8% to 28.8%), and their AUC is 0.60. They are slightly too high:
+the mean is 0.226 against an observed rate of 0.201 (difference 0.025, interval 0.003 to
+0.050).
+
+### 5.6 What the models use
+
+![Importance](figures/fig5_importance.png)
+
+The cross-competition Elo difference is the most important feature by SHAP and by
+permutation in both models examined. Yet removing any single feature group, that one
+included, changes walk-forward log-loss by less than 0.006, with every interval including zero.
+The groups carry overlapping information about team strength, so importance scores
+should not be read as unique contributions.
+
+### 5.7 Where forecasts fail
+
+Log-loss is 1.04 when ratings are within 75 points and 0.71 when they differ by more than
+175. Quarterfinals (1.13) are harder than group matches (0.89). Finals and
+playoffs have too few matches to compare models.
+
+## 6. Discussion
+
+On this amount of data, model structure and one good strength measure matter more
+than flexibility. A two-variable logistic regression on cross-competition Elo came
+within 0.007 of the best model in development. It was also the worst non-trivial model on
+the test season, which shows how unstable rankings are over 189 matches.
+
+The gap between development and test is the main lesson. Nine seasons pointed to
+a benefit; the tenth did not. Reporting only the walk-forward result would have overstated the
+evidence.
+
+## 7. Limitations
+
+1. The test season had been seen by version 1, and it is small.
+2. League data exist for seven leagues only, and coverage grows over time, so the
+   value of domestic features is confounded with period and with league.
+3. All leagues start with equal Elo ratings.
+4. There are no lineups, injuries, shots or betting odds. Without odds we cannot say
+   how far these forecasts are from the market.
+5. Only 28 matches are at neutral venues, so that coefficient is poorly estimated.
+   Models also treat the first-named team in a final as the home side.
+6. Hyperparameters were not tuned, so tree models may be capable of more.
+7. Intervals are not corrected for multiple comparisons.
+8. The bootstrap reflects variation between matches, not uncertainty from
+   refitting the models.
+
+## 8. Corrections to version 1
+
+Version 1 misdated 11 matches of August 2020 by a year, flagged the wrong
+season's knockouts as neutral, and compared models trained on different data.
+Correcting dates and venues alone moved its Poisson walk-forward log-loss from 0.944
+to 0.940. Its results are [archived](metrics/v1_archive/README.md) unchanged.
+
+## 9. Next steps
+
+1. Score 2026-27 once it is complete, as the first unseen test season.
+2. Before that, specify a league-strength adjustment for cross-competition Elo.
+3. Compare with bookmaker odds if a source with suitable terms is found.
+
+## References
+
+1. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5-32. https://doi.org/10.1023/A:1010933404324
+2. Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *KDD '16*, 785-794. https://doi.org/10.1145/2939672.2939785
+3. Dixon, M. J., & Coles, S. G. (1997). Modelling association football scores and inefficiencies in the football betting market. *JRSS Series C*, 46(2), 265-280. https://doi.org/10.1111/1467-9876.00065
+4. Gneiting, T., & Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. *JASA*, 102(477), 359-378. https://doi.org/10.1198/016214506000001437
+5. Hvattum, L. M., & Arntzen, H. (2010). Using ELO ratings for match result prediction in association football. *International Journal of Forecasting*, 26(3), 460-470. https://doi.org/10.1016/j.ijforecast.2009.10.002
+6. Karlis, D., & Ntzoufras, I. (2003). Analysis of sports data by using bivariate Poisson models. *JRSS Series D*, 52(3), 381-393. https://doi.org/10.1111/1467-9884.00366
+7. Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary observations. *Annals of Statistics*, 17(3), 1217-1241. https://doi.org/10.1214/aos/1176347265
+8. Lundberg, S. M., et al. (2020). From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence*, 2(1), 56-67. https://doi.org/10.1038/s42256-019-0138-9
+9. Maher, M. J. (1982). Modelling association football scores. *Statistica Neerlandica*, 36(3), 109-118. https://doi.org/10.1111/j.1467-9574.1982.tb00782.x
+10. Niculescu-Mizil, A., & Caruana, R. (2005). Predicting good probabilities with supervised learning. *ICML '05*, 625-632. https://doi.org/10.1145/1102351.1102430
+11. Zadrozny, B., & Elkan, C. (2002). Transforming classifier scores into accurate multiclass probability estimates. *KDD '02*, 694-699. https://doi.org/10.1145/775047.775151

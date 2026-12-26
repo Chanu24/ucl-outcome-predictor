@@ -1,76 +1,64 @@
-# Data Sources & Licensing
+# Data sources and licensing
 
-## Primary dataset: openfootball / champions-league
+Both sources are dedicated to the public domain under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Raw files are not
+committed. Each source is pinned to a commit, and a manifest records the URL,
+size and SHA-256 of every file.
 
-- **Repository:** https://github.com/openfootball/champions-league
-- **License:** CC0 1.0 (public domain dedication)
-- **Content:** Football.TXT match files (`cl.txt`) for the UEFA Champions
-  League proper, seasons 2011-12 through 2025-26.
-- **Coverage:** 1,997 matches across 15 seasons and 108 clubs.
-- **Fetched via:** `ucl_predictor.data.fetch` (GitHub raw files), with a
-  manifest (`data/raw/openfootball/manifest.json`) recording URL, SHA-256 and
-  fetch timestamp for every file.
-
-Auxiliary files also present upstream and fetched for completeness but
-**excluded** from the modelling dataset: `clq.txt` (UCL qualifying rounds),
-`el*.txt` (Europa League), `conf*.txt` (Conference League). Qualifiers are a
-different population (much weaker teams) and mixing them would distort the
-target distribution; they are documented here as a possible future extension.
-
-### Format notes
-
-- Match lines: `HH:MM HomeTeam (CCC) v AwayTeam (CCC) FT (HT)`.
-- Knockout matches may carry `a.e.t.` / `pen.` annotations; the parser
-  recovers the end-of-regulation score, which is the modelling target.
-- Date headers omit the year except at season start and year boundaries; the
-  parser infers years from the season label.
-- 2020-21 group-stage headers contain a typo (`Gruppe G/H`); handled.
-- Venue is not recorded in `cl.txt`. Neutral-site flags are derived:
-  the final each season, and all 2020-21 knockout matches (single-leg
-  tournament in Lisbon; final in Porto).
-
-## Evaluated but not used
-
-| Source | Status | Reason |
+| Source | Used for | Commit |
 |---|---|---|
-| football-data.co.uk (`mmz4281/{season}/UCL.csv`) | Unavailable | UCL CSV files return 404 as of Dec 2026; site now pushes a paid API for European data. |
-| football-data.co.uk domestic leagues | Not suitable | Domestic CSVs exist but terms explicitly prohibit AI/automated use and commercial redistribution ("NOT intended for commercial or AI data training projects which may involve the use of automated bots/scrapers"). Unsuitable for a public GitHub repository. |
-| ClubElo (`api.clubelo.com`) | Deprecated | CSV API moved behind authentication (502 as of Sep 2026). Team ratings are therefore computed in-house (rolling Elo) rather than scraped. |
-| StatsBomb Open Data | Partial | Event-level data (shots, xG) exists for select competitions; UCL coverage to be verified in a later milestone. |
-| Kaggle / HF mirror datasets | Rejected | Derivative copies of openfootball; adds no new information and weaker provenance. |
+| [openfootball/champions-league](https://github.com/openfootball/champions-league) | 1,997 UCL matches, 2011-12 to 2025-26 | `abfaeddc` |
+| [openfootball/football.json](https://github.com/openfootball/football.json) | 30,658 league matches, August 2010 to September 2026 | `d2e7f3a1` |
 
-## Future extension: domestic league form
+## Champions League files
 
-OpenFootball provides CC0-licensed domestic league data for major European leagues:
-- England: Premier League, Championship, League One, League Two (2000-01 → 2026-27)
-- Germany: Bundesliga, 2. Bundesliga, 3. Liga
-- Spain: La Liga, Segunda División
-- Italy: Serie A, Serie B
-- France: Ligue 1, Ligue 2
-- And others via `openfootball/england`, `openfootball/deutschland`, `openfootball/espana`, `openfootball/italy`, `openfootball/europe`
+- The target is the score after 90 minutes. The parser recovers it from lines such
+  as `4-2 pen. 1-0 a.e.t. (1-0, 1-0)`: shootout, after extra time, then 90
+  minutes and half-time.
+- Most date headers omit the year. September to December belong to the season's
+  first year and January to **August** to its second, because the 2019-20
+  knockouts ended in August 2020.
+- Cleaning stops with an error if a date falls outside its season or a knockout
+  match precedes the end of the group phase.
+- Venues are not in the data. Neutral venues are flagged from public knowledge: every
+  final, the 2019-20 quarterfinals and semifinals in Lisbon, and seven 2020-21
+  legs moved to Budapest, Bucharest and Seville. The relocations were
+  cross-checked against a summary of the Wikipedia season pages.
+- Not flagged: Bayern Munich's "neutral" 2012 final in Munich, empty stadiums in
+  2020-21, and displaced clubs such as Shakhtar Donetsk.
+- `clq`, `el` and `conf` files (qualifiers, Europa and Conference League) are
+  downloaded but not used.
 
-**Feasibility assessment (Phase 3):**
-- Coverage is excellent (e.g., Premier League 2000-01 → 2026-27, CC0)
-- Would require new infrastructure: fetcher for domestic leagues, team-name canonicalization across competitions, temporal alignment of domestic vs European fixtures
-- Engineering effort is non-trivial; would require:
-  1. Fetching and parsing multiple league-season files
-  2. Team-name mapping between UCL and domestic datasets (e.g., "Real Madrid CF" vs "Real Madrid")
-  3. Computing separate domestic form metrics (domestic PPG, recent domestic results)
-  4. Ensuring strict temporal boundaries (only pre-match domestic results used)
-  5. Feature group expansion and re-evaluation
+## Domestic files
 
-Given the scope and time constraints, domestic league integration is deferred to a future milestone. The current feature set (Elo + all-form PPG/goals) already captures most of the signal, and the primary research question can be answered without domestic-specific features.
+A league is used only if every season since its first is complete, so that
+coverage never depends on how a club performed.
 
-## Consequences for the feature set
+| League | From |
+|---|---|
+| England, Germany | 2010-11 |
+| Spain | 2012-13 |
+| Italy | 2013-14 |
+| France | 2014-15 |
+| Netherlands, Portugal | 2018-19 |
 
-Because no per-match shot/xG/possession feed is available for the full
-2011-26 window, Phase-4 features are restricted to information derivable from
-results history: Elo-style ratings, rolling form, rest days, head-to-head,
-stage/format indicators. This is a documented limitation, not a silent
-substitution.
+Other leagues (Belgium, Scotland, Turkey, Greece, Austria and more) have missing
+or partial seasons and are left out. League data covers 24% of club appearances
+in the 2011-12 Champions League and 75% in 2025-26.
 
-## Attribution
+Checks on import: 18 or 20 clubs in every league-season, no duplicate fixture, no
+club playing twice on one day, and league data present for every UCL club from a
+covered league-season. Club names are joined with explicit tables in
+`data/teams.py`, never by fuzzy matching.
 
-openfootball data is CC0; attribution is nonetheless provided here and in the
-README. football-data.co.uk terms allow personal/research use with credit if
-its domestic-league files are added later.
+## Considered and rejected
+
+| Source | Reason |
+|---|---|
+| football-data.co.uk | UCL files return 404. The first version's review recorded that its terms restrict automated and AI use. |
+| ClubElo API | Unavailable when checked, so ratings are computed here |
+| StatsBomb open data | Covers only selected matches |
+| Kaggle mirrors | Copies with weaker provenance |
+
+The first and third rows, and the ClubElo check, come from the first version of
+this project and were not repeated.

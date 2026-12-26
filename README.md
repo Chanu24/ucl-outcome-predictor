@@ -1,120 +1,86 @@
-# ucl-outcome-predictor
+# UEFA Champions League outcome predictor
 
-Research-oriented machine learning system for predicting UEFA Champions League
-match outcomes (home win / draw / away win) from historical results.
+Predicts the 90-minute result (home win, draw, away win) of Champions League
+matches from public results, and tests whether machine learning or extra league
+data beats simple statistical models. Built on 1,997 Champions League matches
+(2011-12 to 2025-26) and 30,658 domestic league matches, all public domain.
 
-**Author:** Chanujan Sharvananthan
-**Status:** Active development — see `PROGRESS.md`.
+![Dashboard](docs/dashboard.png)
 
-> Not yet published publicly.
+## Findings
 
-## Results at a glance
+1. **A structured goal model does as well as machine learning.** A
+   Poisson-Dixon-Coles model had the lowest walk-forward log-loss (0.916). Random
+   forest (0.925) and XGBoost (0.937) were not better; the paired intervals
+   against both include zero.
+2. **League data helped in development but not on the test season.** Adding
+   domestic results lowered log-loss by 0.025 (95% interval 0.007 to 0.044) over
+   nine seasons. On 2025-26 it was 0.015 *worse* (interval -0.036 to +0.049,
+   where positive is worse). One season is too small to settle it, so the gain
+   is unconfirmed.
+3. **The probabilities are already calibrated.** Isotonic and Platt recalibration
+   did not clearly improve log-loss for any model and made several worse.
+4. **Draws are rarely the likeliest result, and that is not a defect.** For two
+   equal teams a Poisson model favours the draw only below about 0.88 expected
+   goals each, which is rare in this competition.
 
-Walk-forward backtest (9 expanding folds, 2016-17 → 2024-25), mean log-loss:
+| Model | Walk-forward log-loss | Accuracy | Test log-loss | Test accuracy |
+|---|---|---|---|---|
+| **Poisson-Dixon-Coles + domestic** (selected) | **0.916** | 0.584 | 0.950 | 0.561 |
+| Cross-competition Elo logit | 0.923 | 0.585 | 0.991 | 0.550 |
+| Random forest + domestic | 0.925 | 0.585 | 0.945 | 0.556 |
+| XGBoost + domestic | 0.937 | 0.585 | 0.957 | 0.550 |
+| Poisson-Dixon-Coles | 0.940 | 0.576 | 0.935 | 0.582 |
+| Elo logit | 0.954 | 0.574 | 0.957 | 0.529 |
+| Class frequency | 1.053 | 0.458 | 1.024 | 0.497 |
 
-| model | log-loss | accuracy | macro F1 |
-|---|---|---|---|
-| **Poisson + Dixon-Coles** | **0.944** | **0.569** | 0.416 |
-| Random Forest | 0.963 | 0.550 | 0.451 |
-| Elo (from scratch) | 0.964 | 0.568 | 0.410 |
-| Logistic regression | 0.992 | 0.557 | 0.435 |
-| Frequency baseline | 1.053 | 0.458 | 0.209 |
-| XGBoost | 1.140 | 0.520 | 0.427 |
+Walk-forward is the mean of nine seasons, 2016-17 to 2024-25. The test season is
+2025-26 (189 matches). All 13 models are in
+[`walkforward_summary.csv`](reports/metrics/walkforward_summary.csv) and
+[`test_metrics.csv`](reports/metrics/test_metrics.csv).
 
-Held-out test on the untouched **2025-26 season** (Poisson + Dixon-Coles):
-accuracy **0.582**, log-loss **0.935**, Brier **0.551**, ECE **0.036**.
+![Paired differences](reports/figures/fig2_paired_differences.png)
 
-Bootstrap 95% CI (block bootstrap, 500 samples):
-- Poisson log-loss: [0.876, 1.000]
-- Poisson accuracy: [0.524, 0.630]
+The [technical report](reports/technical-report.md) has the method, the full
+results and the limitations.
 
-**Phase 2 findings:**
-- Permutation importance: `elo_diff` is the top feature for RF/XGBoost; form features dominate for logreg
-- Feature ablation: Removing Elo causes the largest performance drop (+0.039 log loss)
-- Calibration: Isotonic calibration improves ECE modestly (logreg: 0.081 → 0.068, RF: 0.076 → 0.070) but increases log-loss (overfitting risk)
-- Draw prediction: Never argmax (0%) in our fitted model; draw prob mean 0.22, max 0.28. This reflects the UCL fixture distribution (typically strong vs weak teams), not a fundamental Poisson limitation. The model overpredicts draws on average (22% vs 18% observed).
+## Run it
 
-![Outcome distribution](reports/figures/01_outcome_distribution.png)
-![Home advantage by season](reports/figures/03_home_advantage.png)
-![Elo evolution](reports/figures/04_elo_evolution.png)
-
-Full metrics: `reports/metrics/` · Technical report:
-`reports/technical-report.md` · Methodology: `docs/models.md`
-
-## Methodology (summary)
-
-- **Data:** 1,997 UCL matches, 2011-12 → 2025-26, 108 clubs —
-  openfootball/champions-league (CC0). Parser recovers regulation scores
-  from extra-time/penalty notation; explicit team-name canonicalisation;
-  neutral-site flags; SHA-256 acquisition manifest.
-- **Features:** 43 leakage-safe pre-match features — Elo ratings, career
-  win rates, last-5/10 form, rest days, head-to-head, stage/format context.
-  Automated tests prove features cannot see future results.
-- **Validation:** chronological splits only (train ≤2023-24, val 2024-25,
-  test 2025-26) + expanding-window walk-forward backtesting.
-- **Models:** frequency & Elo baselines, multinomial logistic regression,
-  Poisson goal model with Dixon-Coles correction (ρ by ML), Random Forest,
-  XGBoost. The Elo system is implemented from scratch.
-- **Honesty:** draws are never argmax predictions; XGBoost's weaker
-  calibration is reported, not hidden.
-
-## Quick start
+Needs Python 3.12 or newer. No GPU is used.
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+.venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
+pip install -r requirements-lock.txt
+pip install -e . --no-deps
 
-# 1. Fetch data (openfootball, CC0)
-python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.data.fetch import main; import sys; sys.exit(main())"
-
-# 2. Parse + clean
-python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.data.parse import main; import sys; sys.exit(main())"
-python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.data.process import main; import sys; sys.exit(main())"
-
-# 3. Features (leakage-safe)
-python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.features.build import main; import sys; sys.exit(main())"
-
-# 4. Train + evaluate (walk-forward, then held-out test)
-python -c "import sys; sys.path.insert(0, 'src'); from ucl_predictor.models.train import main; import sys; sys.exit(main())"
-
-# 5. Tests
-pytest tests/ -q
-
-# 6. Dashboard
+python -m ucl_predictor.pipeline  # download, train, evaluate, draw figures
 streamlit run dashboard/app.py
+pytest
 ```
 
-## Repository layout
+[REPRODUCIBILITY.md](REPRODUCIBILITY.md) lists each step and its outputs.
 
-```
-src/ucl_predictor/{data,features,models,evaluation,inference}
-tests/  notebooks/  dashboard/  docs/  configs/
-data/{raw,processed}  models/  reports/{figures,metrics}
-.github/workflows/ci.yml
-```
+## Layout
 
-## Data attribution & licensing
+| Path | Contents |
+|---|---|
+| `src/ucl_predictor/data` | download, parse and clean both sources |
+| `src/ucl_predictor/features` | pre-match features and the feature allowlist |
+| `src/ucl_predictor/models` | Elo, Poisson-Dixon-Coles, training |
+| `src/ucl_predictor/evaluation` | walk-forward folds, bootstrap, calibration, figures |
+| `dashboard/app.py` | Streamlit dashboard |
+| `docs/` | [protocol](docs/protocol.md), [model derivations](docs/models.md), [data sources](docs/data-sources.md), [interview guide](docs/interview-guide.md) |
+| `reports/` | technical report, metrics, figures |
 
-- Match data: openfootball/champions-league, **CC0 1.0** (public domain).
-- Code: MIT (see `LICENSE`).
-- Evaluated-and-rejected sources documented in `docs/data-sources.md`.
-- No credentials required; no personal data published.
+## How this was made
 
-## Limitations
+AI coding agents wrote most of the code and text in this repository: Devin
+(first version) and Claude Code (audit, domestic data, second evaluation,
+dashboard, documentation). [AI_CONTRIBUTIONS.md](AI_CONTRIBUTIONS.md) says what
+each did and which errors were found along the way.
 
-Results-only data (no xG/shots/odds for UCL), Elo warm-up from 2011-12,
-draw argmax failure, pre-hoc calibration. Full discussion in
-`reports/technical-report.md` §10.
+## License
 
-## Phase 2 additions
-
-- **Explainability:** Permutation importance for all models; feature ablation
-  study showing Elo as the most important feature group
-- **Calibration:** Isotonic and Platt scaling experiments on validation data only
-- **Bootstrap CIs:** Block bootstrap confidence intervals accounting for temporal dependence
-- **Error analysis:** Notebook analyzing confusion matrix, draw prediction behavior, calibration by class
-- **Documentation:** Expanded Dixon-Coles mathematical derivation; statistical vs ML model comparison
-- **Reproducibility:** Complete step-by-step guide in `REPRODUCIBILITY.md`
-
-See `PROGRESS.md` for detailed milestone tracking.
+Code: [MIT](LICENSE). Data: [openfootball](https://github.com/openfootball), CC0 1.0.
+Not affiliated with UEFA. Not betting advice.

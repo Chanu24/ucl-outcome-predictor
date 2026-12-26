@@ -1,3 +1,7 @@
+# Claude Code instructions
+
+Project commands and rules are shared with other agents: @AGENTS.md
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

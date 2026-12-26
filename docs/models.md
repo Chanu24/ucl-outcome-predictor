@@ -1,260 +1,125 @@
-# Mathematical Methodology
+# Models and methods
 
-This document records the mathematical foundations of each model, its
-assumptions, optimization, and limitations. It is the engineering companion
-to `reports/technical-report.md`.
+Notation: a match has home goals $X$, away goals $Y$ and outcome
+$y \in \{0,1,2\}$ (home win, draw, away win) after 90 minutes.
 
-## Notation
+## 1. Elo ratings
 
-For a fixture, let the regulation-time goals be `(X_h, X_a)` and the outcome
-`Y ∈ {0, 1, 2}` (home win / draw / away win). All models predict
-`P(Y = k | history)` using only information available before kickoff.
+Club $i$ has rating $R_i$, starting at 1500. For a match at $i$'s ground,
 
-## 1. Frequency baseline
+$$E_i = \frac{1}{1 + 10^{-(R_i + H - R_j)/400}}, \qquad R_i' = R_i + K\,g(d)\,(S_i - E_i),$$
 
-`P(Y=k) = (n_k + α) / (n + 3α)`, the Laplace-smoothed empirical class
-distribution of the training period (optionally per stage). Represents the
-no-information benchmark.
+with $S_i \in \{1, \tfrac12, 0\}$, $K = 20$ and home edge $H = 65$, or $H = 0$ at a
+neutral venue. The margin factor is $g(d) = 1 + 0.15\min(|d|, 3)$. Since
+$S_j - E_j = -(S_i - E_i)$, each match moves the same number of points in opposite
+directions. These constants are conventional values and were not tuned.
 
-## 2. Elo model (implemented from scratch)
+**UCL-only Elo** (`elo_*`) sees Champions League matches. **Cross-competition Elo**
+(`xelo_*`) is one table updated by both Champions League and league matches.
 
-Ratings `R_i` update after each match:
+- A promoted club starts at the mean of the three lowest current ratings in its
+  league, not at 1500, which would overrate it.
+- Every league starts at 1500, and only Champions League results move points
+  between leagues. The table therefore learns differences between leagues slowly,
+  and strong clubs from weaker leagues can be overrated.
 
-```
-E_i = 1 / (1 + 10^(-(R_i + H_i - R_j - H_j)/400))
-R_i' = R_i + K·g(GD)·(S_i - E_i)
-```
+**From rating to probabilities.** The closed-form baseline `elo` uses
+$P(\text{draw}) = 0.22\,e^{-|\Delta|/250}$ and splits the rest by $E_i$. This is a
+heuristic, and it assigns too few draws (14.6% on average against 20.1% observed).
+`elo_logit` and `xelo_logit` instead fit a multinomial logistic regression on the
+rating difference and the neutral flag.
 
-- `H_home = 65` Elo points (home-advantage offset, applied to the home club
-  only in the expectation, not stored in the rating).
-- `g(GD) = 1 + min(|GD|, 3)·0.15` for decisive results; `1` for draws —
-  a goal-difference multiplier in the style of ClubElo.
-- `K = 20`, initial rating 1500.
+## 2. Opposition-adjusted form
 
-Outcome probabilities map the pre-match Elo difference `Δ = R_h - R_a` through
-the logistic expectation plus an empirical draw decay:
+$$\text{adj\_form}_i = \frac{1}{m}\sum_{k=1}^{m} (S_{ik} - E_{ik}), \quad m \le 10,$$
 
-```
-P(draw) = 0.22·exp(-|Δ|/250), capped at 0.30
-P(home) = (1 - P(draw))·σ((Δ + H)/400·ln10-scaled logistic)
-```
+over the club's last 10 matches in covered competitions. A draw away to a
+stronger side counts as positive; a narrow home win over a weak side counts for
+little. This differs from points per game, which ignores the opponent and venue.
 
-This draw term is a documented approximation, not a fitted model; the
-Poisson/ML models supersede it.
+## 3. Poisson-Dixon-Coles
 
-## 3. Multinomial logistic regression
+$$\log\lambda = \beta_0 + \beta^\top z, \qquad \log\mu = \gamma_0 + \gamma^\top z,$$
 
-`P(Y=k|x) = exp(w_k·x) / Σ_j exp(w_j·x)`, fit by maximum likelihood (L-BFGS).
-Linear in features; assumes log-odds linearity — a deliberately simple
-interpretable baseline.
+for expected home goals $\lambda$ and away goals $\mu$, where $z$ are standardised
+features. Dixon and Coles (1997) adjust the four lowest scores:
 
-## 4. Poisson goal model (with Dixon-Coles adjustment)
+$$P(X=x, Y=y) = \tau(x,y)\,\frac{\lambda^x e^{-\lambda}}{x!}\,\frac{\mu^y e^{-\mu}}{y!},$$
 
-### Independent Poisson goals
+$$\tau(0,0)=1-\lambda\mu\rho,\quad \tau(0,1)=1+\lambda\rho,\quad \tau(1,0)=1+\mu\rho,\quad \tau(1,1)=1-\rho,$$
 
-The independent Poisson model assumes goals scored by home and away teams
-are independent Poisson random variables:
+and $\tau = 1$ otherwise.
 
-```
-P(X_h = i, X_a = j) = Pois(i; λ_h) · Pois(j; λ_a)
-```
+**The adjustment keeps total probability at 1.** With $c = e^{-\lambda-\mu}$ the four
+changes are $-c\lambda\mu\rho$, $+c\lambda\mu\rho$, $+c\lambda\mu\rho$ and $-c\lambda\mu\rho$,
+which sum to zero. The marginal distributions are unchanged too, because the
+changes cancel along each row and column.
 
-where `λ_h` and `λ_a` are the expected goals for home and away teams,
-modelled as log-linear functions of features:
+**Estimation** has two stages. The regressions are fitted by maximum likelihood
+with a small ridge penalty ($10^{-4}$). Then $\rho$ maximises the likelihood with
+$\lambda, \mu$ held fixed; only matches with both scores at most 1 affect it. This
+is simpler than Dixon and Coles' joint fit with time-decay weights. The fitted
+value is about $-0.05$, a small shift towards 0-0 and 1-1.
 
-```
-log λ_h = β_h · x_h,   log λ_a = β_a · x_a
-```
+Outcome probabilities are sums over the grid of scores up to 10-10, renormalised.
 
-These are fitted via two separate Poisson generalized linear models (GLMs)
-using iteratively reweighted least squares (IRLS) as implemented in
-`sklearn.linear_model.PoissonRegressor`.
+## 4. When is a draw the most likely result?
 
-Outcome probabilities are obtained by summing over the scoreline grid (truncated
-at MAX_GOALS = 10, which captures >99.9% of probability mass):
+The first version of this project said Poisson models structurally cannot favour
+a draw. That is false. For equal teams, $\lambda = \mu$, with independent goals,
 
-```
-P(home win)  = Σ_{i>j} P(i,j)
-P(draw)      = Σ_i P(i,i)
-P(away win)  = Σ_{i<j} P(i,j)
-```
+$$P(X=Y) = e^{-2\lambda} I_0(2\lambda), \qquad P(X>Y) = P(X<Y) = \tfrac12\,(1 - P(X=Y)),$$
 
-### Dixon-Coles (1997) low-score adjustment
+where $I_0$ is a modified Bessel function. The draw is likeliest when
+$P(X=Y) > \tfrac13$, which holds for $\lambda < 0.88$ goals per team. With
+$\rho = -0.05$ the threshold is about 0.94. `tests/test_models.py` checks this.
 
-The independence assumption is empirically false: low-scoring draws (0-0, 1-1)
-occur more frequently than the product of independent Poisson probabilities would
-predict. Dixon and Coles (1997) introduced a correlation adjustment that
-multiplies the four low-score cells by a factor `τ`:
+The data average about three goals a match, so two well-matched teams
+usually sit above the threshold, and a gap in strength lowers the draw
+probability further. Draw recall of zero follows from taking the most likely
+class. It is not evidence that the draw *probabilities* are wrong.
 
-```
-τ(0,0) = 1 - λ_h λ_a ρ      τ(0,1) = 1 + λ_h ρ
-τ(1,0) = 1 + λ_a ρ          τ(1,1) = 1 - ρ
-```
+## 5. Other models
 
-The correlation parameter `ρ` is estimated by 1-D maximum likelihood on the
-training fold:
+- **Logistic regression:** multinomial, L2 penalty with $C = 1$, standardised inputs.
+- **Random forest:** 400 trees, depth 12, at least 5 matches per leaf. No class
+  weights, because reweighting draws distorts the probabilities being scored.
+- **XGBoost:** depth 4, learning rate 0.05. The number of trees is set by early
+  stopping on the last training season, then the model is refitted on all
+  training seasons.
+- **Class frequency:** training-period outcome shares, overall or by stage.
 
-```
-L(ρ) = Σ_{(h,a) ∈ {0,0,0,1,1,0,1,1}} n_{h,a} · log[τ(h,a) · P_ind(h,a)]
-```
+Missing values are replaced by training-fold medians, except in XGBoost, which
+handles them itself.
 
-where `P_ind(h,a)` is the independent Poisson probability and `n_{h,a}` is the
-count of matches with that scoreline. We maximize `L(ρ)` using
-`scipy.optimize.minimize_scalar` with bounds `[-0.5, 0.5]`.
+## 6. Scoring
 
-**Interpretation of ρ:**
-- `ρ > 0`: positive correlation (more low-scoring draws than independence predicts)
-- `ρ < 0`: negative correlation (fewer low-scoring draws)
-- `ρ ≈ 0`: independence approximately holds
+- **Log-loss** $-\frac1n\sum_i \log p_{i,y_i}$ is the primary metric. It is strictly
+  proper: the expected score is best only when reporting the true probabilities
+  (Gneiting and Raftery, 2007).
+- **Brier** $\frac1n\sum_i\sum_k (p_{ik} - \mathbb 1[y_i = k])^2$, from 0 to 2.
+- **Top-label ECE** compares confidence with accuracy in ten bins. **Classwise
+  ECE** averages the same quantity over the three outcomes. Both are biased
+  upwards on small samples, so they are computed on pooled predictions, not
+  compared season by season.
 
-In our data, `ρ ≈ -0.05`, indicating weak negative correlation.
+## 7. Uncertainty
 
-### Full scoreline probability with Dixon-Coles
+Let $d_i$ be the difference in log-loss between two models on match $i$. A
+moving-block bootstrap (Künsch, 1989) resamples blocks of 30 consecutive matches
+and recomputes $\bar d$ 5,000 times; the interval is the 2.5th to 97.5th
+percentile. Pairing removes the variation from hard and easy matches that both
+models share. Blocks allow for dependence between nearby matches. The test season
+has only about six blocks of 30, so its intervals are approximate.
 
-The adjusted probability for any scoreline `(h,a)` is:
+## 8. Explanations
 
-```
-P_adj(h,a) = τ(h,a) · P_ind(h,a)  for (h,a) ∈ {(0,0), (0,1), (1,0), (1,1)}
-P_adj(h,a) = P_ind(h,a)           otherwise
-```
+- **Ablation** removes a feature group, refits every fold and reports the change
+  in log-loss.
+- **Permutation importance** shuffles one feature in the 2024-25 fold.
+- **SHAP:** exact TreeSHAP for XGBoost (its built-in implementation). For the
+  Poisson model the contribution to $\log\lambda$ is $\beta_j z_j$, which is the exact
+  SHAP value if features are independent. They are not: Elo and form overlap, so
+  credit is shared arbitrarily between them.
 
-The probabilities are then renormalized to sum to 1 before computing outcome
-probabilities.
-
-**Why draws are never argmax in our fitted model:**
-
-The independent Poisson model structure can theoretically predict draws as the
-maximum-probability class when teams are evenly matched (λ_h ≈ λ_a). However,
-in our fitted model on UCL data, the Elo differences and form features typically
-produce unequal λ_h and λ_a values, causing the product P(h)·P(a) to be maximized
-when one team scores more than the other.
-
-Empirical evidence from the 2025-26 test set:
-- Observed draw frequency: 18.0% (34/189 matches)
-- Mean predicted draw probability: 22.0%
-- Median predicted draw probability: 23.7%
-- Maximum predicted draw probability: 28.2%
-- Draws as argmax predictions: 0%
-
-The model actually overpredicts draws on average (22% vs 18% observed), but
-the maximum draw probability never exceeds 28.2%, while home/away probabilities
-regularly exceed 40-50%. This is a property of our specific data distribution
-and fitted parameters, not a fundamental limitation of Poisson models.
-
-In theory, for evenly matched teams (Elo diff ≈ 0, similar form), the Poisson
-model could predict draws as argmax. The lack of such predictions in our results
-reflects the distribution of UCL fixtures, which typically feature stronger vs
-weaker teams rather than perfectly balanced matchups.
-
-**Potential remedies** (not implemented):
-- A dedicated draw-vs-non-draw binary classifier could improve draw prediction
-- A Bayesian hierarchical model that shares strength across scorelines
-- A correlated Poisson model (bivariate Poisson) instead of independent Poisson
-
-**Limitations:**
-- Goal independence ignores time-varying game-state effects (red cards,
-  tactical substitutions, score effects)
-- `λ` is constant over the match; no time decay as in the full Dixon-Coles model
-- Only corrects the four lowest scorelines; higher correlations are ignored
-- The adjustment is a multiplicative factor, not a full copula or correlated
-  Poisson model
-
-## 5. Random forest / XGBoost
-
-- RandomForest: 400 trees, max_depth 12, min_samples_leaf 5,
-  class_weight="balanced_subsample" — handles nonlinearity/interactions but
-  probabilities are histogram-based and often poorly calibrated.
-- XGBoost: 400 rounds, depth 4, lr 0.05, subsample/colsample 0.8,
-  multi:softprob — gradient-boosted trees with second-order gradients.
-
-Both are discriminative models; calibration is applied post-hoc if needed
-(isotonic/Platt on validation only).
-
-## 6. Statistical vs Machine Learning Approaches
-
-### Statistical models (Elo, Poisson, Logistic Regression)
-
-**Characteristics:**
-- **Interpretability**: Parameters have clear mathematical meaning (Elo ratings,
-  log-linear coefficients). Elo ratings map directly to win probabilities via
-  the logistic formula; Poisson λ parameters map to expected goals.
-- **Assumptions**: Explicit probabilistic assumptions (independence in Poisson,
-  log-odds linearity in logistic regression). Violations can be diagnosed and
-  documented.
-- **Data efficiency**: Often perform well with smaller datasets because they
-  encode strong domain priors (e.g., football scoring follows approximately
-  Poisson distributions).
-- **Calibration**: Tend to be better calibrated by construction because they
-  directly model probabilities rather than ranking scores.
-- **Explainability**: Feature importance derived from coefficient magnitudes
-  (logistic regression) or first principles (Elo ratings).
-
-**Limitations:**
-- May underfit if true relationships are highly nonlinear or involve complex
-  interactions.
-- Manual feature engineering required to capture interactions (e.g., Elo × form).
-- Limited expressiveness for capturing arbitrary patterns in the data.
-
-### Machine Learning models (Random Forest, XGBoost)
-
-**Characteristics:**
-- **Expressiveness**: Can capture arbitrary nonlinearities and interactions
-  automatically without manual feature engineering.
-- **Performance**: Often achieve better ranking accuracy on complex datasets
-  when sufficient data is available.
-- **Regularization**: Built-in mechanisms (tree depth, regularization parameters)
-  to prevent overfitting.
-- **Feature importance**: Built-in measures (Gini importance, SHAP values) for
-  understanding which features drive predictions.
-
-**Limitations:**
-- **Interpretability**: Decisions are distributed across hundreds of trees;
-  individual predictions are harder to explain than a single equation.
-- **Calibration**: Often poorly calibrated out-of-the-box; require post-hoc
-  calibration (isotonic regression, Platt scaling) which adds complexity.
-- **Data requirements**: May require more data to learn complex patterns reliably.
-- **Overfitting risk**: Can memorize noise in small datasets; careful tuning
-  and validation required.
-
-### Empirical comparison in this project
-
-On the UCL dataset (1,997 matches, 2011-2025):
-
-| Model | Type | Walk-forward log-loss | Test accuracy | Calibration (ECE) |
-|-------|------|----------------------|--------------|------------------|
-| Poisson + Dixon-Coles | Statistical | 0.944 | 0.582 | 0.036 |
-| Logistic Regression | Statistical | 0.992 | 0.557 | 0.081 |
-| Random Forest | ML | 0.963 | 0.550 | 0.286 (uncalibrated) |
-| XGBoost | ML | 1.140 | 0.520 | 0.112 (uncalibrated) |
-
-**Key observations:**
-1. The Poisson model (statistical) achieves the best log-loss, suggesting that
-   the goal-scoring process is well-captured by the Poisson assumption with the
-   Dixon-Coles correction.
-2. ML models do not substantially outperform statistical models on this dataset,
-   likely because the feature set (Elo, form) is already highly informative and
-   the dataset size is moderate.
-3. Calibration is a significant issue for tree-based models; ECE improves from
-   0.286 to 0.001 after isotonic calibration on validation data.
-4. All models struggle with draw prediction (draw recall ≈ 0), a known hardness
-   in football prediction due to the inherent stochasticity of low-scoring
-   matches.
-
-## 6. Evaluation protocol
-
-- Chronological splits: train ≤ 2023-24, validation 2024-25, test 2025-26.
-- Walk-forward expanding-window backtest over 2016-17 → 2024-25 for model
-  selection (9 folds).
-- Metrics: accuracy, balanced accuracy, macro P/R/F1, log loss, multiclass
-  Brier score, ECE, confusion matrices, per-stage/per-season breakdowns.
-- The test season is touched exactly once, after selection.
-
-## Leakage control
-
-- Features use only matches strictly before the fixture date.
-- Elo ratings are emitted pre-match.
-- `tests/test_features.py` proves truncation invariance and that corrupting
-  future results cannot change past features.
-- Imputers/scalers are fit inside each training fold only.
-- Betting-odds columns do not exist in this dataset; where odds appear in
-  other sources they are benchmark-only by policy (see config.yaml).
+None of these is a causal effect.
