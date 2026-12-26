@@ -1,51 +1,34 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ucl-outcome-predictor"
-version = "0.1.0"
+version = "0.2.0"
 description = "Research-oriented ML system for predicting UEFA Champions League match outcomes"
 readme = "README.md"
-requires-python = ">=3.11"
-license = { text = "MIT" }
+requires-python = ">=3.12"
+license = "MIT"
 authors = [{ name = "Chanujan Sharvananthan" }]
 dependencies = [
-    "pandas",
-    "numpy",
-    "scikit-learn",
-    "scipy",
-    "requests",
-    "pyyaml",
-    "joblib",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "scipy>=1.13",
+    "xgboost>=2.1",
+    "pyarrow>=16",
+    "requests>=2.31",
+    "pyyaml>=6.0",
+    "joblib>=1.4",
+    "matplotlib>=3.8",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest",
-    "pytest-cov",
-    "ruff",
-    "jupyter",
-    "matplotlib",
-    "seaborn",
-]
-modeling = [
-    "xgboost",
-]
-dashboard = [
-    "streamlit",
-    "plotly",
-]
-all = [
-    "ucl-outcome-predictor[dev,modeling,dashboard]",
-]
+dashboard = ["streamlit>=1.50", "plotly>=5.24"]
+dev = ["pytest>=8", "ruff>=0.5", "nbconvert>=7", "ipykernel>=6", "seaborn>=0.13"]
 
 [project.scripts]
-ucl-fetch = "ucl_predictor.data.fetch:main"
-ucl-process = "ucl_predictor.data.process:main"
-ucl-features = "ucl_predictor.features.build:main"
-ucl-train = "ucl_predictor.models.train:main"
-ucl-evaluate = "ucl_predictor.evaluation.report:main"
+ucl-pipeline = "ucl_predictor.pipeline:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -53,3 +36,12 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B905", "E731"]

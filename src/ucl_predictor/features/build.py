@@ -140,8 +140,8 @@ def build_features(matches: pd.DataFrame, domestic: pd.DataFrame) -> pd.DataFram
         rows.append(feat)
 
         # ---- update state AFTER recording features (no leakage) ----
-        for club, opp, gf, ga in ((home, away, row.reg_home, row.reg_away),
-                                  (away, home, row.reg_away, row.reg_home)):
+        for club, gf, ga in ((home, row.reg_home, row.reg_away),
+                             (away, row.reg_away, row.reg_home)):
             st = clubs.setdefault(club, _empty_club_stats())
             if gf > ga:
                 res = "W"

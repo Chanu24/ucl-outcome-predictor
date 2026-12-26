@@ -1,23 +1,2 @@
-# Core data + modeling stack (pinned loosely; exact pins live in pyproject)
-pandas>=2.0
-numpy>=1.26
-scikit-learn>=1.4
-scipy>=1.11
-requests>=2.31
-PyYAML>=6.0
-joblib>=1.3
-xgboost>=2.0
-
-# Development / EDA / reporting
-pytest>=8.0
-pytest-cov>=5.0
-ruff>=0.5
-jupyter>=1.0
-matplotlib>=3.8
-seaborn>=0.13
-streamlit>=1.35
-plotly>=5.20
-shap>=0.54
-
-# Python compatibility: Developed on 3.15, tested for 3.12+ compatibility
-# No Python 3.15-specific features used; should work on 3.12+
+# Latest compatible versions. For the exact tested set use requirements-lock.txt.
+-e .[dashboard,dev]

@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:
@@ -19,34 +22,20 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements-lock.txt
 
-      - name: Install dependencies
+      - name: Install pinned dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -e .
+          pip install -r requirements-lock.txt
+          pip install -e . --no-deps
 
-      - name: Fetch data (openfootball, CC0)
-        run: python -m ucl_predictor.data.fetch
-        env:
-          PYTHONPATH: src
+      - name: Lint
+        run: ruff check .
 
-      - name: Parse matches
-        run: python -m ucl_predictor.data.parse --out data/processed/matches.parquet
+      - name: Rebuild everything from the pinned sources
+        run: python -m ucl_predictor.pipeline
         env:
-          PYTHONPATH: src
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Clean matches
-        run: python -m ucl_predictor.data.process
-        env:
-          PYTHONPATH: src
-
-      - name: Build features
-        run: python -m ucl_predictor.features.build
-        env:
-          PYTHONPATH: src
-
-      - name: Run tests
-        run: python -m pytest tests/ -q
-        env:
-          PYTHONPATH: src
+      - name: Test
+        run: pytest -q

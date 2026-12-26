@@ -4,6 +4,7 @@ import pytest
 
 from ucl_predictor.data.parse import parse_match_line
 from ucl_predictor.data.process import load_and_clean, stage_category
+from ucl_predictor.data.teams import TEAM_ALIASES
 
 
 def test_normal_match():
@@ -91,4 +92,4 @@ def test_clean_pipeline_end_to_end(tmp_path):
     assert report["duplicate_fixtures"] == 0
     assert set(df["outcome"].unique()) <= {0, 1, 2}
     # Every club must be canonical (no raw aliases leak through)
-    assert df["home_club"].isin(list(__import__("ucl_predictor.data.teams", fromlist=["TEAM_ALIASES"]).TEAM_ALIASES)).all()
+    assert df["home_club"].isin(list(TEAM_ALIASES)).all()

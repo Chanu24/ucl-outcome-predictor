@@ -287,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Parsed {len(df)} matches across {df['season'].nunique()} seasons")
     print(df.groupby("season").size().to_string())
     if args.out:
-        out = Path(args.out)
+        out = util.PROJECT_ROOT / args.out
         out.parent.mkdir(parents=True, exist_ok=True)
         if out.suffix == ".parquet":
             df.to_parquet(out, index=False)

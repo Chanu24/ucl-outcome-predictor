@@ -17,6 +17,7 @@ behind authentication; both are documented in docs/data-sources.md.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
@@ -43,6 +44,13 @@ MAIN_FILE = "cl.txt"
 AUXILIARY_FILES = ("clq.txt", "conf.txt", "confq.txt", "el.txt", "elq.txt")
 
 
+def _api_headers() -> dict:
+    """Anonymous by default; a GITHUB_TOKEN avoids shared-IP rate limits in CI."""
+    token = os.environ.get("GITHUB_TOKEN")
+    return {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json",
+            **({"Authorization": f"Bearer {token}"} if token else {})}
+
+
 def raw_dir(cfg: dict) -> Path:
     return util.project_path(cfg["paths"]["raw_dir"], "openfootball")
 
@@ -55,7 +63,7 @@ def list_season_files(season: str) -> list[str]:
     """Return downloadable .txt filenames for a season via the GitHub API."""
     resp = requests.get(
         f"{REPO_API}/{season}",
-        headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"},
+        headers=_api_headers(),
         params={"ref": COMMIT},
         timeout=60,
     )
@@ -69,7 +77,7 @@ def available_seasons() -> list[str]:
     """Season directory names present in the upstream repo."""
     resp = requests.get(
         REPO_API,
-        headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"},
+        headers=_api_headers(),
         params={"ref": COMMIT},
         timeout=60,
     )

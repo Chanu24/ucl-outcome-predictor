@@ -18,7 +18,7 @@ DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "config.yaml"
 def load_config(path: str | Path | None = None) -> dict:
     """Load project configuration from YAML."""
     cfg_path = Path(path) if path else DEFAULT_CONFIG_PATH
-    with open(cfg_path, "r", encoding="utf-8") as fh:
+    with open(cfg_path, encoding="utf-8") as fh:
         return yaml.safe_load(fh)
 
 
@@ -70,7 +70,7 @@ def write_manifest(manifest_path: Path, manifest: dict) -> None:
 def read_manifest(manifest_path: Path) -> dict:
     if not manifest_path.exists():
         return {"files": {}}
-    with open(manifest_path, "r", encoding="utf-8") as fh:
+    with open(manifest_path, encoding="utf-8") as fh:
         return json.load(fh)
 
 
