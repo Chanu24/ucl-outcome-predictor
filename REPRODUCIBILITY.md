@@ -1,6 +1,8 @@
 # Reproducibility
 
-## One command
+## Baseline v2
+
+Use Python 3.12 in a clean checkout with internet access. The correction CSV is outside the pipeline. Compare incoming bytes with a **pre-run copy** of the tracked manifests, since fetch writes manifests. The [native macOS procedure](docs/macos-test.md) includes a cross-platform Python verification block. Use a disposable directory for reproduction to protect local figures and metrics.
 
 ```bash
 python -m venv .venv
@@ -31,13 +33,7 @@ Notebooks: `jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipyn
 
 ## Why the numbers repeat
 
-Sources are pinned to commits, packages to `requirements-lock.txt`, and random
-seeds are fixed at 42. On 2026-12-26 a fresh clone in a new
-Python 3.12.16 environment rebuilt every metric table and report figure
-byte for byte. Only download times in the manifest differed. The build took
-about two minutes on Windows 11 (Dell XPS 15 9510, 16 GB RAM), and training peaked
-at 0.33 GB of memory. The tests also pass on Python 3.15.2. Linux and macOS have
-not been tested.
+Source revisions, a dependency lock and seeds support repeatability. On 30 December 2026 a fresh Windows Python 3.12.16 environment, installed with the commands above, downloaded all 124 source files from GitHub. Every file matched its recorded SHA-256. The run reproduced the 14 CSV tables (ignoring line endings) and the 12 main figure files byte for byte, and all 40 tests passed. The upstream repositories had no commits after the pinned ones. macOS and Linux have not been tested.
 
 Different versions or processors may change the last decimals of the random
 forest and XGBoost results.

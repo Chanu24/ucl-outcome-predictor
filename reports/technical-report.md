@@ -2,7 +2,8 @@
 
 **Chanujan Sharvananthan** · December 2026 · version 2
 
-Written with AI coding agents; see [AI_CONTRIBUTIONS.md](../AI_CONTRIBUTIONS.md).
+The code, analysis and text were produced mainly by AI coding agents. See
+[AI_CONTRIBUTIONS.md](../AI_CONTRIBUTIONS.md) for who did what.
 
 ## Abstract
 
@@ -13,11 +14,11 @@ Using 1,997 Champions League and 30,658 league matches, we compare 13 models ove
 nine expanding-window seasons (1,183 forecasts) with paired block-bootstrap
 intervals. A Poisson-Dixon-Coles model with domestic features has the lowest
 log-loss (0.916), but it cannot be distinguished from a random forest or XGBoost
-with the same data, or from a logistic regression on a single cross-competition
-Elo difference. In development, domestic data lowered log-loss for the
-Poisson model by 0.025 (95% interval 0.007 to 0.044). On the 2025-26 season the sign
+with the same data, or from a logistic regression on cross-competition
+Elo difference and venue. In development, domestic data lowered log-loss for the
+Poisson model by 0.025 (95% interval 0.007 to 0.044). On the retrospective 2025-26 season the sign
 reversed (0.015 worse, interval -0.036 to +0.049), so the benefit remains
-unconfirmed. Recalibration did not help. We also correct a claim that Poisson
+unconfirmed. No recalibration gain was statistically clear. We also correct a claim that Poisson
 models cannot favour draws.
 
 ## 1. Introduction
@@ -51,12 +52,12 @@ commits. The target is the result after 90 minutes; extra time and shootouts are
 excluded. Home wins make up 47.6% of matches, draws 20.5% and away wins 31.9%.
 
 League data cover England, Germany, Spain, Italy, France, the Netherlands and Portugal
-from the first season with continuous file coverage. Some scores are missing, including all ten final-round Serie A results in 2024-25. They describe 24% of club appearances in
+from the first season with continuous file coverage. The v2 snapshot omits the final ten Serie A results for 2024-25 and two interrupted fixtures in May 2026. Missing games can alter later form, rest and Elo. The [separate v2.1 patch](../data/corrections/v2.1/README.md) was excluded from all analyses. Domestic leagues cover 24% of club appearances in
 2011-12 and 75% in 2025-26. Details and checks: [data-sources.md](../docs/data-sources.md).
 
 ## 4. Method
 
-**Features.** All 56 are computed from earlier matches. The 43 base features
+**Features.** The 56 features use fixture context and results from earlier dates. The 43 base features
 use Champions League results only: Elo, form over 5 and 10 matches, career record,
 rest, head-to-head and stage. The 13 domestic features are a single Elo table over
 all competitions, form relative to Elo expectation, league points and goal
@@ -66,10 +67,10 @@ difference over 10 matches, and rest since any match.
 difference; logistic regression, Poisson-Dixon-Coles, random forest and XGBoost, each
 with and without domestic features. Derivations: [models.md](../docs/models.md).
 
-**Evaluation.** Each season from 2016-17 to 2024-25 is predicted by models
+**Evaluation.** Within each season, earlier results update the next fixture’s features. Model parameters remain fixed. Each season from 2016-17 to 2024-25 is predicted by models
 trained on all earlier seasons. The model with the lowest mean log-loss is
 selected. Apart from the number of XGBoost trees, no hyperparameter was tuned.
-Differences use a paired moving-block bootstrap (Künsch, 1989).
+Paired differences weight each match equally. We use 5,000 paired moving-block bootstrap draws and 95% percentile intervals (Künsch, 1989).
 
 **Protocol.** The comparisons were [written down and committed](../docs/protocol.md)
 before version 2 was scored on 2025-26. That season is not a pristine test set, because
@@ -108,7 +109,7 @@ dates agree with the competition calendar.
 
 ![Paired differences](figures/fig2_paired_differences.png)
 
-| Comparison (first minus second) | Walk-forward, n = 1,183 | Test 2025-26, n = 189 |
+| Comparison (first minus second) | Walk-forward, n = 1,183 | Retrospective 2025-26, n = 189 |
 |---|---|---|
 | **Poisson: with vs without domestic** | **-0.025 [-0.044, -0.007]** | **+0.015 [-0.036, +0.049]** |
 | Elo logit: cross-competition vs UCL-only | -0.033 [-0.059, -0.008] | +0.034 [-0.036, +0.070] |
@@ -122,7 +123,7 @@ dates agree with the competition calendar.
 *Log-loss; negative favours the first model. Blocks of 30 matches.* Blocks of 10 or 60 change
 one walk-forward conclusion: with blocks of 10 the interval against XGBoost just excludes zero.
 
-### 5.3 Test season
+### 5.3 Retrospective season
 
 The selected model scored 0.950 log-loss, 0.560 Brier and 0.561 accuracy on
 2025-26. Its version without domestic features scored 0.935. All five domestic
@@ -131,13 +132,9 @@ variants did worse than their base versions, though no interval excludes zero.
 **The primary hypothesis is therefore not confirmed.** Two points help interpret this:
 
 - *Power.* The per-match difference has a standard deviation of 0.30, so 189
-  matches give a standard error of about 0.022. A true gain of 0.025 would often
+  independent matches would give a standard error of about 0.022. This approximation ignores temporal dependence. A true gain of 0.025 would often
   be missed.
-- *Pattern (found afterwards, so only a hypothesis).* The largest losses came where a
-  strong club from a covered league met a club without league data: PSV against
-  Union Saint-Gilloise, Benfica against Qarabağ, Inter against Bodø/Glimt. The
-  shared Elo table probably overrates the former. A league-strength adjustment might fix this,
-  but it must be tested on 2026-27, not on this season.
+- *Exploratory interpretation.* Initializing different leagues at a common Elo level may distort comparisons. The observed results do not isolate that mechanism. A future league adjustment needs a prospectively specified evaluation.
 
 ![Log-loss by season](figures/fig6_by_season.png)
 
@@ -145,7 +142,7 @@ variants did worse than their base versions, though no interval excludes zero.
 
 ![Reliability](figures/fig3_reliability.png)
 
-The selected model's probabilities track observed frequencies closely
+The selected model had small aggregate calibration errors
 (top-label ECE 0.037, classwise 0.038, on 2019-20 to 2024-25). Each season was then recalibrated using only
 earlier out-of-fold forecasts:
 
@@ -160,18 +157,18 @@ earlier out-of-fold forecasts:
 
 *Log-loss, n = 808.* No improvement has an interval that excludes zero. Four of
 the deteriorations do: isotonic for Poisson and XGBoost, Platt for random forest and XGBoost.
-With a few hundred matches to fit on, recalibration adds more noise than it removes.
+These intervals are descriptive because multiple comparisons were made. The method labelled Platt fits multinomial logistic regression to log probabilities.
 
 ### 5.5 Draws
 
 ![Draws](figures/fig4_draws.png)
 
 No forecast of the selected model has the draw as its likeliest result, so its draw recall is zero. This
-is not a structural limit of Poisson models: for two equal teams the draw is
+is not a structural limit of Poisson models: for equal independent Poisson means the draw is
 likeliest below 0.88 expected goals each ([derivation](../docs/models.md)).
 Matches here average three goals in total.
 
-The draw probabilities are informative but weak. They range up to 0.34, they rise with the
+In development, draw probabilities discriminate modestly. They range up to 0.34, they rise with the
 observed rate across quintiles (11.8% to 28.8%), and their AUC is 0.60. They are slightly too high:
 the mean is 0.226 against an observed rate of 0.201 (difference 0.025, interval 0.003 to
 0.050).
@@ -194,26 +191,26 @@ playoffs have too few matches to compare models.
 
 ## 6. Discussion
 
-On this amount of data, model structure and one good strength measure matter more
-than flexibility. A two-variable logistic regression on cross-competition Elo came
-within 0.007 of the best model in development. It was also the worst non-trivial model on
-the test season, which shows how unstable rankings are over 189 matches.
+The development scores do not establish that a more flexible learner would improve predictions. A two-variable logistic regression on cross-competition Elo came
+within 0.008 of the best model in development. It was also the worst non-trivial model in
+2025-26, which shows how unstable rankings are over 189 matches.
 
-The gap between development and test is the main lesson. Nine seasons pointed to
+The gap between development and the retrospective season is the main lesson. Nine seasons pointed to
 a benefit; the tenth did not. Reporting only the walk-forward result would have overstated the
 evidence.
 
 ## 7. Limitations
 
-1. The test season had been seen by version 1, and it is small.
+1. The 2025-26 season is a retrospective check, not an untouched test: version 1 had been
+   scored on it, and it is small. Figures and file names still label it "test".
 2. League data exist for seven leagues only, and coverage grows over time, so the
    value of domestic features is confounded with period and with league.
 3. All leagues start with equal Elo ratings.
 4. There are no lineups, injuries, shots or betting odds. Without odds we cannot say
    how far these forecasts are from the market.
-5. Only 28 matches are at neutral venues, so that coefficient is poorly estimated.
+5. Only 28 matches are at neutral venues, which limits the precision of any estimated venue effect.
    Models also treat the first-named team in a final as the home side.
-6. Hyperparameters were not tuned, so tree models may be capable of more.
+6. Apart from XGBoost tree count, we did not search hyperparameters. Other settings could change the rankings.
 7. Intervals are not corrected for multiple comparisons.
 8. The bootstrap reflects variation between matches, not uncertainty from
    refitting the models.
@@ -222,12 +219,11 @@ evidence.
 
 Version 1 misdated 11 matches of August 2020 by a year, flagged the wrong
 season's knockouts as neutral, and compared models trained on different data.
-Correcting dates and venues alone moved its Poisson walk-forward log-loss from 0.944
-to 0.940. Its results are [archived](metrics/v1_archive/README.md) unchanged.
+The archived Poisson walk-forward log-loss was 0.944, compared with 0.940 in v2. This comparison does not isolate individual code changes. Its results are [archived](metrics/v1_archive/README.md) unchanged.
 
 ## 9. Next steps
 
-1. Score 2026-27 once it is complete, as the first unseen test season.
+1. Freeze the next protocol before inspecting any new UCL outcomes. Use 2026-27 as a prospective test only if it remains unseen.
 2. Before that, specify a league-strength adjustment for cross-competition Elo.
 3. Compare with bookmaker odds if a source with suitable terms is found.
 

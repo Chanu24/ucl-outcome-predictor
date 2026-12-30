@@ -25,7 +25,8 @@ directions. These constants are conventional values and were not tuned.
 
 **From rating to probabilities.** The closed-form baseline `elo` uses
 $P(\text{draw}) = 0.22\,e^{-|\Delta|/250}$ and splits the rest by $E_i$. This is a
-heuristic, and it assigns too few draws (14.6% on average against 20.1% observed).
+heuristic whose 0.22 was set by hand near the overall draw rate, not fitted per
+fold, and it assigns too few draws (14.6% on average against 20.1% observed).
 `elo_logit` and `xelo_logit` instead fit a multinomial logistic regression on the
 rating difference and the neutral flag.
 
@@ -58,8 +59,9 @@ changes cancel along each row and column.
 **Estimation** has two stages. The regressions are fitted by maximum likelihood
 with a small ridge penalty ($10^{-4}$). Then $\rho$ maximises the likelihood with
 $\lambda, \mu$ held fixed; only matches with both scores at most 1 affect it. This
-is simpler than Dixon and Coles' joint fit with time-decay weights. The fitted
-value is about $-0.05$, a small shift towards 0-0 and 1-1.
+is simpler than Dixon and Coles' joint fit with time-decay weights. For the
+selected model the fitted value runs from $-0.14$ to $-0.06$ across the evaluation fits and is
+$-0.05$ in the deployment fit, a small shift towards 0-0 and 1-1.
 
 Outcome probabilities are sums over the grid of scores up to 10-10, renormalised.
 

@@ -118,14 +118,12 @@ def compute_elo_before(matches: pd.DataFrame) -> pd.DataFrame:
 def elo_probabilities(elo_diff: float, home_advantage: float = DEFAULT_HOME_ADVANTAGE) -> tuple[float, float, float]:
     """Map an Elo difference to (home, draw, away) win probabilities.
 
-    Uses the standard logistic expected-score for the decisive result and a
-    draw model based on the total expected goals implied by the rating
-    difference (documented approximation; see docs/models.md).
+    Uses the standard logistic expected score for the decisive result and a
+    heuristic draw probability that falls with the rating gap (docs/models.md).
     """
     # Expected score for home including venue edge.
     e_home = 1.0 / (1.0 + 10.0 ** (-((elo_diff + home_advantage) / 400.0)))
-    # Draw probability decreases with rating gap; calibrated constant chosen
-    # to match the empirical UCL draw rate (~20%).
+    # 0.22 was set by hand near the overall UCL draw rate (~20%), not fitted per fold.
     draw = 0.22 * np.exp(-abs(elo_diff) / 250.0)
     draw = min(draw, 0.30)
     decisive_home = (1.0 - draw) * e_home

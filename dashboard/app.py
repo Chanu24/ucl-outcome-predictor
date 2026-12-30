@@ -205,16 +205,17 @@ def performance_tab() -> None:
     table.columns = ["Log-loss", "Brier", "Accuracy", "Macro F1"]
     if has_test:
         t = metric_table("test_metrics").set_index("model")
-        table["Test log-loss"], table["Test accuracy"] = t["log_loss"], t["accuracy"]
+        table["2025-26 log-loss"], table["2025-26 accuracy"] = t["log_loss"], t["accuracy"]
     st.dataframe(table.rename(index=NAMES).rename_axis("Model").style.format("{:.3f}"),
                  width="stretch", height="content")
-    st.caption("Mean of nine walk-forward seasons, 2016-17 to 2024-25; test season 2025-26. "
+    st.caption("Mean of nine walk-forward seasons, 2016-17 to 2024-25. 2025-26 is a retrospective check: "
+               "version 1 had already been scored on it. "
                "Lower log-loss and Brier are better.")
     if has_test:
         main_test, base_test = (metric_table("test_metrics").set_index("model").loc[m, "log_loss"]
                                 for m in (MAIN, "poisson"))
         if main_test > base_test:
-            st.warning(f"The selected model did not beat its version without league data on the test season "
+            st.warning(f"The selected model did not beat its version without league data in 2025-26 "
                        f"({main_test:.3f} against {base_test:.3f}). The gain seen in development is unconfirmed.")
 
     left, right = st.columns(2, gap="large")
@@ -223,7 +224,7 @@ def performance_tab() -> None:
         fig = go.Figure()
         sources = [("paired_differences", "Walk-forward", BLUE, 0.15)]
         if (METRICS / "test_paired_differences.csv").exists():
-            sources.append(("test_paired_differences", "Test 2025-26", ORANGE, -0.15))
+            sources.append(("test_paired_differences", "Retrospective 2025-26", ORANGE, -0.15))
         for name, label, color, offset in sources:
             d = metric_table(name).query("block == 30").iloc[:6].iloc[::-1]
             fig.add_scatter(
