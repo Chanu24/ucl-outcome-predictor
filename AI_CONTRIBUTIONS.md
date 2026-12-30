@@ -35,3 +35,32 @@ walk-forward log-loss from 0.9443 to 0.9398. The leak had not flattered it.
 
 To be completed by the author before this is shared: the research question,
 decisions taken, results checked by hand, and code written or changed personally.
+
+**Template for the author:**
+
+1. **Research question:** What specific question did you set out to answer? Why is it
+   interesting from a machine learning or robotics perspective?
+
+2. **Your contribution:** Beyond providing the initial prompt and reviewing the
+   results, what did you personally do? For example:
+   - Did you write any code from scratch? If so, which files or functions?
+   - Did you debug any specific issues or verify any numerical results by hand?
+   - Did you make any key decisions about the methodology or experimental design?
+   - Did you analyze or interpret the results in a way that shaped the conclusions?
+
+3. **Results you verified:** Pick 2-3 key results from the technical report that you
+   personally checked (e.g., recalculated by hand, cross-checked against an external
+   source, or traced through the code to understand). What did you verify and how?
+
+4. **Methodology understanding:** Explain in your own words:
+   - How the walk-forward evaluation works and why it's used instead of random CV
+   - What the Dixon-Coles correction does and why it's needed
+   - How the feature allowlist prevents data leakage
+   - Why calibration might not improve performance in this setting
+
+5. **Limitations you understand:** Which limitations in the technical report do you
+   think are most important? How would you address them if you continued this work?
+
+6. **Questions you can answer:** Be ready to discuss any of the questions in
+   `docs/interview-guide.md` that are not already answered there. Add any additional
+   topics you studied beyond what's in the guide.

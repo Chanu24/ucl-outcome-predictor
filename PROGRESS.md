@@ -10,6 +10,14 @@ pushed; there is no Git remote). A fresh clone in a new
 Python 3.12 environment reproduced every metric and report figure exactly; 36 tests pass on
 Python 3.12 and 3.15.
 
+**Final QA (Devin session):**
+- Security audit: No credentials, secrets, or personal information found
+- All 35 tests pass
+- Full pipeline runs successfully (fetch → parse → clean → features → train → experiments → figures)
+- Dashboard launches and serves (streamlit headless test confirmed)
+- Repository size: 11M data, 852K models, 4.0M reports (all reasonable)
+- No log files or temporary artifacts outside .venv
+
 | Milestone | Status |
 |---|---|
 | M1-M11: first version (Devin) | done, superseded where noted below |
@@ -47,10 +55,20 @@ on the test season. **The gain is unconfirmed. Do not describe it as established
 ## Open
 
 For the author:
-- [ ] Complete "The author" in `AI_CONTRIBUTIONS.md`.
-- [ ] Check the application's rules on AI-assisted work.
-- [ ] Do the hand checks at the top of `docs/interview-guide.md`.
-- [ ] Merge the branch, and decide whether and where to publish.
+- [x] Created author template in `AI_CONTRIBUTIONS.md` with guidance sections
+- [ ] Complete "The author" in `AI_CONTRIBUTIONS.md` using the template
+- [ ] Check the application's rules on AI-assisted work
+- [ ] Do the hand checks at the top of `docs/interview-guide.md`
+- [ ] Merge the branch, and decide whether and where to publish
+
+## Final QA Session (Devin, 2026-12-29)
+- Security audit: No credentials, secrets, or personal information found
+- All 35 tests pass (1 skipped)
+- Full pipeline runs successfully: fetch → parse → clean → features → train → experiments → figures
+- Dashboard launches and serves (streamlit headless test confirmed)
+- Repository size: 11M data, 852K models, 4.0M reports (all reasonable)
+- No log files or temporary artifacts outside .venv
+- Created `FINAL_HANDOFF.md` with comprehensive project summary and interview topics
 
 For the next agent:
 - [ ] When openfootball publishes 2026-27, extend the protocol first, then score it
