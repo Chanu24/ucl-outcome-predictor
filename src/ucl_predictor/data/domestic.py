@@ -1,6 +1,6 @@
 """Domestic top-flight results from openfootball/football.json (CC0 1.0).
 
-Only leagues with a complete file for every season since their first one are
+Only leagues with a source file for every season since their first one are
 used, so coverage never depends on how a club performed. First season:
 England/Germany 2010-11, Spain 2012-13, Italy 2013-14, France 2014-15,
 Netherlands/Portugal 2018-19. Clubs from other leagues have no domestic data.
@@ -24,7 +24,7 @@ from ucl_predictor.data.teams import domestic_club
 COMMIT = "d2e7f3a19cc33c927bc094a6206e6251475cfa20"  # pinned, see fetch.py
 RAW_BASE = f"https://raw.githubusercontent.com/openfootball/football.json/{COMMIT}"
 LAST_SEASON = "2026-27"
-LEAGUES = {  # league code -> first complete season
+LEAGUES = {  # league code -> first included season
     "en.1": "2010-11", "de.1": "2010-11", "es.1": "2012-13", "it.1": "2013-14",
     "fr.1": "2014-15", "nl.1": "2018-19", "pt.1": "2018-19",
 }
@@ -62,7 +62,13 @@ def _full_time(match: dict) -> list | None:
 def parse_all(raw: Path) -> pd.DataFrame:
     """All played domestic matches; unplayed or abandoned fixtures are skipped."""
     rows = []
-    for path in sorted(raw.glob("*/*.json")):
+    paths = sorted(raw.glob("*/*.json"))
+    manifest = raw / "manifest.json"
+    if manifest.exists():
+        files = util.read_manifest(manifest)["files"]
+        if {p.relative_to(raw).as_posix() for p in paths} != set(files):
+            raise ValueError("Domestic files differ from the manifest")
+    for path in paths:
         for m in json.loads(path.read_text(encoding="utf-8"))["matches"]:
             ft = _full_time(m)
             if ft:

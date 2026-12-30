@@ -17,6 +17,7 @@ behind authentication; both are documented in docs/data-sources.md.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import sys
 import time
@@ -96,10 +97,13 @@ def download_file(cfg: dict, season: str, filename: str, *, force: bool = False)
     manifest = util.read_manifest(manifest_path(cfg))
     key = f"{season}/{filename}"
 
-    if dest.exists() and not force:
-        return manifest["files"].get(key, {"status": "cached", "path": str(dest)})
-
     url = f"{RAW_BASE}/{season}/{filename}"
+    cached = manifest["files"].get(key, {})
+    if (dest.exists() and not force and cached.get("status") == "ok"
+            and cached.get("url") == url
+            and cached.get("sha256") == hashlib.sha256(dest.read_bytes()).hexdigest()):
+        return cached
+
     try:
         resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=60)
         resp.raise_for_status()
@@ -118,7 +122,6 @@ def download_file(cfg: dict, season: str, filename: str, *, force: bool = False)
         return entry
 
     dest.write_bytes(content)
-    import hashlib
 
     entry = {
         "status": "ok",
@@ -171,6 +174,12 @@ def main(argv: list[str] | None = None) -> int:
     from collections import Counter
 
     print("\nSummary:", dict(Counter(r["status"] for r in records)))
+    expected = set(util.season_range(FIRST_SEASON, KNOWN_LAST_SEASON))
+    found = {r["season"] for r in records if r["file"] == MAIN_FILE}
+    local = {p.parent.name for p in raw_dir(cfg).glob("*/cl.txt")}
+    if found != expected or local != expected or any(r["status"] != "ok" for r in records):
+        print("Incomplete or unexpected download set. Check the manifest and cached seasons.")
+        return 1
     return 0
 
 

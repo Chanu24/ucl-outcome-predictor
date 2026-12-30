@@ -147,7 +147,7 @@ def test_ordinary_match_is_not_neutral():
     assert not is_neutral_site(row)
 
 
-def test_domestic_data_complete(domestic):
+def test_domestic_club_counts_and_dates(domestic):
     counts = domestic.groupby(["league", "season"])["home_club"].nunique()
     assert counts.isin([18, 20]).all()  # an unmapped alias would add a club
     long = pd.concat([domestic[["date", c]].set_axis(["date", "club"], axis=1)
