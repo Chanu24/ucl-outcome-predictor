@@ -44,7 +44,8 @@ forest and XGBoost results.
 
 ## Updating the data
 
-Change `COMMIT` in `data/fetch.py` and `data/domestic.py`, and `LAST_SEASON` in
+Use a fresh raw data directory for each snapshot. Update `KNOWN_LAST_SEASON` in
+`data/fetch.py` for a new UCL season. Change `COMMIT` in `data/fetch.py` and `data/domestic.py`, and `LAST_SEASON` in
 `data/domestic.py` for a new league season. New club names must be added to
 `data/teams.py`; the build stops until they are. When 2026-27 is complete, read
 `docs/protocol.md` before scoring it: it is the first unseen test season.

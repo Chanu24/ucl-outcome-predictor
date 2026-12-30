@@ -11,8 +11,9 @@ part can be checked against the Git history.
 | Claude Code (Claude Opus 5.6) | Audit of the first version, date and venue corrections, domestic data and features, evaluation protocol, bootstrap, calibration, ablation and SHAP analysis, second dashboard, tests, figures, rewritten documentation |
 
 Commits by Claude Code carry a `Co-Authored-By` line. They use the author's
-name because they were made from the author's repository. Early commits are signed by
-the Devin bot.
+name because they were made from the author's repository. Early commits list Devin as author. The original 13 commits have no Git signatures.
+
+OpenAI Codex performed the independent audit on final-audit, added ingestion safeguards and regression tests, and corrected documentation. See [AUDIT_REPORT.md](AUDIT_REPORT.md).
 
 ## Errors the audit found in the first version
 

@@ -22,17 +22,19 @@ size and SHA-256 of every file.
   match precedes the end of the group phase.
 - Venues are not in the data. Neutral venues are flagged from public knowledge: every
   final, the 2019-20 quarterfinals and semifinals in Lisbon, and seven 2020-21
-  legs moved to Budapest, Bucharest and Seville. The relocations were
-  cross-checked against a summary of the Wikipedia season pages.
-- Not flagged: Bayern Munich's "neutral" 2012 final in Munich, empty stadiums in
+  legs moved to Budapest, Bucharest and Seville. See [the audit](../AUDIT_REPORT.md) for UEFA confirmations.
+- The 2012 final is coded neutral despite Bayern playing in Munich. No adjustment for empty stadiums in
   2020-21, and displaced clubs such as Shakhtar Donetsk.
 - `clq`, `el` and `conf` files (qualifiers, Europa and Conference League) are
   downloaded but not used.
 
 ## Domestic files
 
-A league is used only if every season since its first is complete, so that
-coverage never depends on how a club performed.
+File coverage is continuous from the listed starting seasons. Score coverage
+is incomplete. The pinned data omit scores for all ten Serie A matches on
+23-25 May 2025, Nantes v Toulouse and NAC Breda v Heerenveen in May 2026.
+These rows are excluded. The 2019-20 French and Dutch seasons were shortened
+and 2026-27 is partial. Missing results can affect later form, rest and Elo.
 
 | League | From |
 |---|---|
@@ -46,7 +48,7 @@ Other leagues (Belgium, Scotland, Turkey, Greece, Austria and more) have missing
 or partial seasons and are left out. League data covers 24% of club appearances
 in the 2011-12 Champions League and 75% in 2025-26.
 
-Checks on import: 18 or 20 clubs in every league-season, no duplicate fixture, no
+Checks across import, tests and audit (club counts alone cannot prove completeness): 18 or 20 clubs in every league-season, no duplicate fixture, no
 club playing twice on one day, and league data present for every UCL club from a
 covered league-season. Club names are joined with explicit tables in
 `data/teams.py`, never by fuzzy matching.

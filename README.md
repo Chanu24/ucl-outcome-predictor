@@ -18,10 +18,10 @@ data beats simple statistical models. Built on 1,997 Champions League matches
    nine seasons. On 2025-26 it was 0.015 *worse* (interval -0.036 to +0.049,
    where positive is worse). One season is too small to settle it, so the gain
    is unconfirmed.
-3. **The probabilities are already calibrated.** Isotonic and Platt recalibration
+3. **Recalibration showed no clear log-loss benefit.** Isotonic and Platt recalibration
    did not clearly improve log-loss for any model and made several worse.
 4. **Draws are rarely the likeliest result, and that is not a defect.** For two
-   equal teams a Poisson model favours the draw only below about 0.88 expected
+   equal teams an independent Poisson model favours the draw only below about 0.88 expected
    goals each, which is rare in this competition.
 
 | Model | Walk-forward log-loss | Accuracy | Test log-loss | Test accuracy |

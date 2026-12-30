@@ -1,7 +1,15 @@
 # Progress and handoff
 
 The authoritative state of the project. Update it with every milestone.
-Last update: 2026-12-26, by Claude Code.
+## Independent audit, 2026-12-29, OpenAI Codex
+
+See [AUDIT_REPORT.md](AUDIT_REPORT.md). On final-audit, fixed stale input handling
+and failure reporting, corrected technical claims and preserved the results.
+Windows Python 3.12.16, ruff check . and pytest -q -rs with a writable basetemp.
+36 baseline and 40 revised tests passed. Live downloads blocked. Resolve email
+privacy, program guidance and personal disclosure before release.
+
+## Earlier handoff, superseded where inconsistent
 
 ## State
 
@@ -11,8 +19,8 @@ Python 3.12 environment reproduced every metric and report figure exactly; 36 te
 Python 3.12 and 3.15.
 
 **Final QA (Devin session):**
-- Security audit: No credentials, secrets, or personal information found
-- All 35 tests pass
+- See the independent audit for personal information in history.
+- Earlier test count superseded by the audit.
 - Full pipeline runs successfully (fetch → parse → clean → features → train → experiments → figures)
 - Dashboard launches and serves (streamlit headless test confirmed)
 - Repository size: 11M data, 852K models, 4.0M reports (all reasonable)
@@ -62,8 +70,8 @@ For the author:
 - [ ] Merge the branch, and decide whether and where to publish
 
 ## Final QA Session (Devin, 2026-12-29)
-- Security audit: No credentials, secrets, or personal information found
-- All 35 tests pass (1 skipped)
+- See the independent audit for personal information in history.
+- Earlier test count superseded by the audit.
 - Full pipeline runs successfully: fetch → parse → clean → features → train → experiments → figures
 - Dashboard launches and serves (streamlit headless test confirmed)
 - Repository size: 11M data, 852K models, 4.0M reports (all reasonable)

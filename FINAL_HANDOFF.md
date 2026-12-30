@@ -12,7 +12,7 @@
 
 This project investigated whether machine learning models incorporating historical team strength and recent performance can produce better-calibrated UEFA Champions League match predictions than traditional statistical approaches.
 
-**Key Finding:** A Poisson goal model with Dixon-Coles correction achieved the best calibration (log-loss 0.916 on walk-forward validation, 0.950 on 2025-26 test). Machine learning models (Random Forest, XGBoost) did not outperform this statistical approach. Domestic league data showed promise over 9 development seasons but the gain was not confirmed on the test season due to wide confidence intervals.
+The selected Poisson model had the lowest development log-loss (0.916). Its retrospective 2025-26 log-loss was 0.950. UCL-only random forest scored 0.933 that season. Neither the tree comparisons in development nor the domestic gain in 2025-26 are conclusive. See [the independent audit](AUDIT_REPORT.md).
 
 ---
 
@@ -50,7 +50,7 @@ This project investigated whether machine learning models incorporating historic
 | `poisson` | 0.935 | Simpler model performed better on test |
 | `random_forest_dom` | 0.945 | ML competitive |
 
-**Key insight:** The selection rule was fixed before seeing the test. Switching after seeing the result would have turned the test set into a tuning set. The difference is within noise and does not change the conclusion that Poisson models perform well.
+The v2 protocol predates the v2 scoring commit. Version 1 had already evaluated 2025-26. Retain the development selection.
 
 ---
 
@@ -93,70 +93,19 @@ This project investigated whether machine learning models incorporating historic
 
 **Observed:** Draw is never the argmax prediction in the fitted Poisson model (0% argmax rate).
 
-**Explanation:** This is specific to the UCL fixture distribution (typically strong vs weak teams, not evenly matched). In theory, Poisson models can predict draws as argmax when teams are evenly matched (λ_h ≈ λ_a ≈ 0.88 goals per team). The model actually overpredicts draws on average (22% vs 18% observed), and draw probabilities carry information (AUC 0.60).
+For independent, equal Poisson means the draw becomes most likely below about 0.88 goals per side. The low-score correction changes this threshold. For poisson_dom, development draw AUC was 0.601. In the retrospective season, AUC was 0.624, observed frequency 18.0%, mean forecast 22.2% and maximum 29.8%.
 
-**Evidence from test set:**
-- Observed draw frequency: 18.0%
-- Mean predicted draw probability: 22.0%
-- Maximum predicted draw probability: 28.2%
-- Draw probabilities are informative but never exceed 40-50% like home/away probabilities do
+## Calibration results
 
----
+On 808 later development games, isotonic recalibration of poisson_dom lowered top-label ECE from 0.0372 to 0.0327 but increased log-loss by 0.0139. Effects differ by learner. See [calibration.csv](reports/metrics/calibration.csv).
 
-## Calibration Results
+## Feature importance
 
-**Calibration improved ECE modestly but increased log-loss** (overfitting risk on small validation set):
+The pipeline computes linear contributions and native XGBoost TreeSHAP. See [importances.csv](reports/metrics/importances.csv). All [ablation](reports/metrics/ablation.csv) intervals cover zero.
 
-| Model | ECE (none) | ECE (isotonic) | Log-loss change |
-|-------|-------------|-----------------|-----------------|
-| LogReg | 0.081 | 0.068 | +0.35 |
-| Random Forest | 0.076 | 0.070 | +0.14 |
-| XGBoost | 0.112 | 0.102 | +0.04 |
+## Repository state
 
-**Conclusion:** Models were already reasonably calibrated. A few hundred validation matches make a noisy calibration set. Calibration not used in final model.
-
----
-
-## SHAP Analysis
-
-SHAP was skipped due to compatibility issues with the current version and Python environment. Permutation importance and feature ablation are provided as alternatives.
-
-**Permutation importance:** `elo_diff` is the top feature for RF and XGBoost; form features dominate for logistic regression.
-
-**Feature ablation:** Removing Elo causes the largest performance drop (+0.039 log loss), confirming its importance.
-
----
-
-## Repository State
-
-### Git status
-- Branch: `phase-4-research`
-- No remote configured
-- Working tree clean
-- No uncommitted changes
-
-### File sizes
-- `data/`: 11M (raw manifests + processed parquet files)
-- `models/`: 852K (deployment.joblib)
-- `reports/`: 4.0M (figures, metrics, technical report)
-
-### Tests
-- **35 tests pass** (1 skipped)
-- Python 3.12: ✅ Reproducible
-- Python 3.15: ✅ Reproducible
-
-### Security audit
-- ✅ No credentials, secrets, or personal information found
-- ✅ No API keys or tokens
-- ✅ GITHUB_TOKEN is optional (only for CI rate limits)
-- ✅ `.env`, `*.key`, `secrets.*` in `.gitignore`
-
-### Artifacts
-- ✅ No log files outside `.venv`
-- ✅ No temporary files
-- ✅ Cache directories excluded by `.gitignore`
-
----
+See [the audit](AUDIT_REPORT.md) for test counts, modified PDFs, historical email exposure and reproduction limits.
 
 ## Reproducibility Instructions
 
@@ -220,15 +169,15 @@ streamlit run dashboard/app.py
 4. **Paired block bootstrap:** Why pairing removes shared difficulty and blocks handle temporal dependence
 
 ### Results Interpretation
-1. **Why Poisson outperformed ML:** Signal is mostly team strength (Elo captures this), limited training data (~1,600 matches), no hyperparameter tuning
+1. **Possible reasons for the development ranking:** Signal is mostly team strength (Elo captures this), limited training data (~1,600 matches), no hyperparameter tuning
 2. **Domestic data ambiguity:** Why 9 seasons show improvement but test season doesn't, and what this means
 3. **Draw prediction:** Why draws are never argmax but still carry information (AUC 0.60)
-4. **Calibration trade-off:** Why calibration improved ECE but hurt log-loss (overfitting)
+4. **Calibration trade-off:** Why lower ECE can coexist with higher log-loss
 
 ### Technical Implementation
 1. **Feature engineering:** How pre-match features are computed strictly from prior results
 2. **Model selection:** Why the rule was fixed beforehand and the importance of sticking to it
-3. **Reproducibility:** How the pinned requirements and deterministic seeds ensure identical results
+3. **Reproducibility:** How the pinned requirements and deterministic seeds support reproducibility
 
 ### Limitations and Future Work
 1. **2025-26 test set:** Why it's not pristine (v1 used it multiple times) and why 2026-27 will be the first truly unseen test
@@ -238,7 +187,7 @@ streamlit run dashboard/app.py
 ### AI-Assisted Work
 Be prepared to discuss:
 - What Devin did (M1-M11) vs what Claude Code did (M12-M17)
-- How you personally verified results and corrected the date/venue bugs
+- Which checks you personally completed, if any, and who corrected the date and venue bugs
 - Which code you studied in depth and can explain in your own words
 - The hand checks in `docs/interview-guide.md` that you completed
 

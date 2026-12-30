@@ -51,7 +51,7 @@ commits. The target is the result after 90 minutes; extra time and shootouts are
 excluded. Home wins make up 47.6% of matches, draws 20.5% and away wins 31.9%.
 
 League data cover England, Germany, Spain, Italy, France, the Netherlands and Portugal
-from the first season for which every later season is complete. They describe 24% of club appearances in
+from the first season with continuous file coverage. Some scores are missing, including all ten final-round Serie A results in 2024-25. They describe 24% of club appearances in
 2011-12 and 75% in 2025-26. Details and checks: [data-sources.md](../docs/data-sources.md).
 
 ## 4. Method
